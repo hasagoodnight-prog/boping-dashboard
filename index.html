@@ -632,6 +632,23 @@ tr:hover td{background:var(--bg3)}
 #tab-calc .ca-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
 #tab-calc .ca-stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;box-shadow:var(--card-shadow)}
 #tab-calc .ca-stat b{display:block;font-size:20px}#tab-calc .ca-stat span{font-size:11.5px;color:var(--text3)}
+.task-jy-btn{font:inherit;font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--blue);background:transparent;color:var(--blue);cursor:pointer}
+#tab-calc .jy-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+#tab-calc .jy-bar select{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text)}
+#tab-calc .jy-q{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:10px;margin-bottom:12px;box-shadow:var(--card-shadow)}
+#tab-calc .jy-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--text2);margin-bottom:8px}
+#tab-calc .jy-meta b{color:var(--text);font-size:14px}
+#tab-calc .jy-meta .jy-st{padding:1px 8px;border-radius:99px;font-size:12px}
+#tab-calc .jy-st.ok{background:rgba(22,163,74,.15);color:var(--green)} #tab-calc .jy-st.bad{background:rgba(220,38,38,.15);color:var(--red)}
+#tab-calc .jy-meta button,#tab-calc .jy-mark button{font:inherit;font-size:13px;padding:5px 12px;border-radius:8px;border:1px solid var(--blue);background:transparent;color:var(--blue);cursor:pointer}
+#tab-calc .jy-meta button{margin-left:auto}
+#tab-calc .jy-crop{position:relative;overflow:hidden;background:#fff;border-radius:4px}
+#tab-calc .jy-crop img,#tab-calc .jy-cont{display:block;width:100%;height:auto;background:#fff}
+#tab-calc .jy-cont{display:none}
+#tab-calc .jy-mask{position:absolute;top:0;right:0;width:9.3%;height:100%;background:#fff}
+#tab-calc .jy-q.open .jy-mask{display:none} #tab-calc .jy-q.open .jy-cont{display:block}
+#tab-calc .jy-mark{display:none;gap:8px;margin-top:8px} #tab-calc .jy-q.open .jy-mark{display:flex}
+#tab-calc .jy-mark button[data-r="ok"]{border-color:var(--green);color:var(--green)} #tab-calc .jy-mark button[data-r="bad"]{border-color:var(--red);color:var(--red)}
 #tab-calc .ca-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;box-shadow:var(--card-shadow)}
 #tab-calc h4{margin:0 0 4px;font-size:15px}#tab-calc .ca-muted{color:var(--text3);font-size:12.5px}
 #tab-calc .ca-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -1239,7 +1256,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
   <div class="tab" id="tab-calc">
     <div class="ca-head">
       <div><div class="ca-title">高業計算題</div><div class="ca-sub" id="caSub"></div></div>
-      <div class="ca-modes" id="caModes"><button data-m="overview" class="on">總覽分析</button><button data-m="learn">主題學習</button><button data-m="practice">練習</button></div>
+      <div class="ca-modes" id="caModes"><button data-m="overview" class="on">總覽分析</button><button data-m="learn">主題學習</button><button data-m="practice">練習</button><button data-m="jy">📘 教材題庫</button></div>
     </div>
     <div class="ca-stats" id="caStats"></div>
     <div id="caBody"></div>
@@ -1581,7 +1598,7 @@ window.dashEntryLevelOk=function(e){return window.dashStudyLevel()==='all'||e.ex
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, collection, addDoc, getDocs, deleteDoc, updateDoc, setDoc, doc, query, orderBy, arrayUnion }
+import { getFirestore, collection, addDoc, getDocs, deleteDoc, updateDoc, setDoc, doc, query, orderBy, arrayUnion, where }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -1645,6 +1662,8 @@ onAuthStateChanged(auth, (user)=>{
 });
 
 const entriesCol = collection(db,'entries');
+// 📘 JY教材計算題（2026-11-28）：題目圖片存在 jyCalc collection（要登入才讀得到，不放進公開的靜態檔），一次只抓一章
+window.jyCalcFetch=async key=>{const s=await getDocs(query(collection(db,'jyCalc'),where('key','==',key)));return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.num-b.num);};
 const tasksCol = collection(db,'tasks');
 const progressCol = collection(db,'progress');
 const streakCol = collection(db,'streak');
@@ -2469,11 +2488,13 @@ const AEP_RULES_DEFAULT=`【三科優先順序】財務分析 > 法規與實務 
 （財務分析分數最低、章節最多；教材閱讀順序另依作者建議把法規放最後，見下方）
 
 【教材天｜六日一】教材：JY價值筆記 高業 V9.8.0（共233頁，每章後面附練習題）
-階段1（11/22～12/14，共11個教材天）：每天讀約20頁＋做完該章章末練習題
-　順序：財務分析（13章）→ 投資學（10章）→ 法規與實務（11章）
-　財務分析排第一＝分數最低、優先度最高；法規放最後＝作者建議背誦科目靠近考試讀比較不會忘
+階段1（11/22～12/31）：計算題多、一章要寫很久，所以改成一天一章（很短的章才兩章併一天）
+　六日一：財務分析（到12/7）→ 投資學（12/12～12/27），一天一章
+　二、四：法規與實務一天一章（12/1～12/31，沒有計算，排在 App 刷題之後讀）
+　算不出來的計算題拍照丟進「新截圖」，會自動進計算題詳解報告；同一題卡超過20分鐘就先跳過
 　章末題目答錯的拍照丟進「新截圖」，自動進儀表板教材錯題
-階段2（12/14～1/24）：三科第二輪，只重做章末題目錯題多、分數低的章節，不從頭重讀
+　12/28 補強錯題多的章節（緩衝日，前面落後就用這天補）
+階段2（1/2～1/24）：歷屆試題＋限時作答＋完整模擬考（1/17投資、1/18財分），只重做錯題多的章節
 階段3（1/29～1/30）：停止新內容，只做計時模擬考；1/31 考試
 
 【App刷題天｜二三四五｜約38天｜5,550題歷屆試題池】
@@ -2505,7 +2526,7 @@ function renderAdvancedExamPanel(){
   // 一週節奏：六日一＝讀新教材，二三四五＝App刷題
   const weekEl=document.getElementById('aep-week');
   if(weekEl){
-    const DOW=[{d:'一',cls:'book',ic:'📘'},{d:'二',cls:'app',ic:'📱'},{d:'三',cls:'app',ic:'📱'},{d:'四',cls:'app',ic:'📱'},{d:'五',cls:'app',ic:'📱'},{d:'六',cls:'book',ic:'📘'},{d:'日',cls:'book',ic:'📘'}];
+    const DOW=[{d:'一',cls:'book',ic:'📘'},{d:'二',cls:'app',ic:'📱⚖️'},{d:'三',cls:'app',ic:'📱'},{d:'四',cls:'app',ic:'📱⚖️'},{d:'五',cls:'app',ic:'📱'},{d:'六',cls:'book',ic:'📘'},{d:'日',cls:'book',ic:'📘'}];
     const todayIdx=(new Date().getDay()+6)%7; // getDay: 日=0 → 轉成 一=0…日=6
     weekEl.classList.add('has-today');
     weekEl.innerHTML=DOW.map((x,i)=>`<div class="aep-day ${x.cls}${i===todayIdx?' today':''}">${i===todayIdx?'<span class="aep-today-tag">今天</span>':''}<div class="aep-dow">${x.d}</div><div class="aep-ic">${x.ic}</div></div>`).join('');
@@ -2513,7 +2534,7 @@ function renderAdvancedExamPanel(){
     let line=document.getElementById('aep-today-line');
     if(!line){line=document.createElement('div');line.id='aep-today-line';weekEl.parentNode.appendChild(line);}
     line.className='aep-today-line '+t.cls;
-    line.innerHTML=`今天星期${t.d}　→　<b>${t.ic} ${t.cls==='book'?'讀教材＋章末題':'App 刷題'}</b>`;
+    line.innerHTML=`今天星期${t.d}　→　<b>${t.ic} ${t.cls==='book'?'讀教材＋章末題':(t.d==='二'||t.d==='四')?'App 刷題＋法規一章':'App 刷題'}</b>`;
   }
 
   // 三科戰力：從quizScores即時算平均分，由低到高排序（分數最低＝優先度最高，排最前面）
@@ -2543,13 +2564,13 @@ function renderAdvancedExamPanel(){
     }).join('');
   }
 
-  // 三階段時程：11/14~12/14讀新教材、12/14~1/24全面複習、1/29~1/30模擬考（1/31考試）
+  // 三階段時程：11/14~12/31讀新教材、1/1~1/24歷屆＋複習、1/29~1/30模擬考（1/31考試）
   const track=document.getElementById('aep-phase-track');
   const labels=document.getElementById('aep-phase-labels');
   if(track&&labels){
     const phases=[
-      {from:'2026-11-14',to:'2026-12-14',label:'讀新教材',color:'var(--blue)'},
-      {from:'2026-12-14',to:'2027-01-24',label:'全面複習',color:'var(--amber)'},
+      {from:'2026-11-14',to:'2027-01-01',label:'讀新教材',color:'var(--blue)'},
+      {from:'2027-01-01',to:'2027-01-24',label:'歷屆＋複習',color:'var(--amber)'},
       {from:'2027-01-29',to:'2027-01-31',label:'模擬考',color:'var(--teal)'},
     ];
     const d=s=>new Date(s).getTime();
@@ -2800,6 +2821,8 @@ function formatTaskDueDate(dateStr){
   return `${d.getMonth()+1}/${d.getDate()}(${wd})`;
 }
 
+// 新教材章節任務 → 對應到 🧮 計算題分頁「📘 教材題庫」的章節（例：新教材｜財務分析第7-8章 → fin7）
+function jyTaskKey(t){if(t.material!=='jy-v9.8'||!/^(fin|inv)$/.test(t.progressKey||''))return '';const m=String(t.title||'').match(/第(\d+)/);return m?t.progressKey+m[1]:'';}
 function taskItemHtml(t,today){
   const periodLabel={morning:'🌅 早上',noon:'☀️ 午休',night:'🌙 晚上',weekend:'📅 週末'};
   const periodClass={morning:'period-morning',noon:'period-noon',night:'period-night',weekend:'period-weekend'};
@@ -2821,6 +2844,7 @@ function taskItemHtml(t,today){
           ${badgeHtml}
           ${t.time?`<span class="task-time-text">${escapeHTML(t.time)}</span>`:''}
           ${t.progressKey&&t.progressAmount?`<span class="task-time-text">打勾自動進度＋${Number(t.progressAmount)}章</span>`:''}
+          ${jyTaskKey(t)?`<button class="task-jy-btn" onclick="event.stopPropagation();window.jyCalcOpen&&window.jyCalcOpen('${jyTaskKey(t)}')">🧮 這章的計算題</button>`:''}
         </div>
       </div>
       <div class="task-actions" onclick="event.stopPropagation()">
@@ -2843,7 +2867,8 @@ function renderTodayCard(todayTasks,allTasks,today){
   let hint='';
   if(isAdvancedExamTrack(activeTrackId)){
     const isBook=[0,1,6].includes(d.getDay());
-    hint=`<div class="today-hint">${isBook?'📘 今天是教材天：讀新教材＋做章末練習題':'📱 今天是 App 刷題天'}</div>`;
+    const isLaw=[2,4].includes(d.getDay());
+    hint=`<div class="today-hint">${isBook?'📘 今天是教材天：讀一章新教材＋做章末練習題':isLaw?'📱 App 刷題天＋⚖️ 法規讀一章':'📱 今天是 App 刷題天'}</div>`;
   }
   const order=t=>(t.frequency==='onetime'&&t.dueDate<today)?1:0; // 今天的排前面，過期沒做的排後面
   const list=[...todayTasks].sort((a,b)=>(taskIsDone(a)-taskIsDone(b))||(order(a)-order(b))||(a.order??0)-(b.order??0));
@@ -4870,6 +4895,7 @@ window.switchTab=function(tab,btn){
     {id:"b22", cat:"營業日", q:"受益憑證之買回價格，以請求買回書面到達證券投資信託事業或其代理機構何時之基金淨資產價值核算？", a:"到達當日或次一營業日", m:"買回單一到，當天或隔天淨值算", conf:1, val:1},
     {id:"b23", cat:"營業日", q:"權證履約若以證券給付，權證持有人於何日可將標的證券撥入其集保戶？", a:"請求履約日後第2個營業日", m:"權證履約拿股票，T+2撥進集保（跟交割同節奏）", conf:1, val:2},
     {id:"b24", cat:"營業日", q:"證券投資信託事業在國內募集投資於國內之基金，應於受益人買回請求到達之次一營業日起幾個營業日內給付買回款？", a:"5個營業日", m:"基金贖回，隔天起算5個營業日錢入袋", conf:1, val:5},
+    {id:"b25", cat:"營業日", q:"對得為融資融券之有價證券，已為融券者應自發行公司停止過戶日前幾個營業日還券了結？", a:"6個營業日", m:"停止過戶前6個營業日，融券強制回補", conf:1, val:6},
     {id:"o50", cat:"其他", q:"證券投資信託事業之受僱人，若對於違背職務之行為要求不正利益者，可能會面臨何種處罰？", a:"最高7年以下有期徒刑", m:"受僱人違背職務索賄，最重關7年", conf:1, val:7},
     {id:"r52", cat:"比例", q:"利率之1個基本點（Basis Point）等於多少？", a:"0.01%", m:"1個基本點＝萬分之一，就是0.01%", conf:1, val:0.0001},
     {id:"y27", cat:"年數", q:"公開說明書之虛偽不實記載，所生之損害賠償請求權，自受害投資人知悉原因時起算，經過幾年不行使而消滅？", a:"2年", m:"知悉受害後，2年內要主張，逾期消滅", conf:1, val:2},
@@ -4899,6 +4925,8 @@ window.switchTab=function(tab,btn){
     {id:"p25", cat:"月數", q:"已依證券交易法發行有價證券之公司發行新股時，如依公司法第273條公告之股款繳納期限在多久以上者，認股人逾期不繳納股款即喪失其權利？", a:"1個月", m:"股款繳納期限拉到1個月以上，逾期不繳就出局", conf:1, val:1},
     {id:"p26", cat:"月數", q:"公司於申報預定買回本公司股份期間屆滿之日起多久期間內，得經董事會特別決議同意，向主管機關申報變更原買回股份之目的？", a:"2個月", m:"庫藏股想改目的，期滿後2個月內決定", conf:1, val:2},
     {id:"p27", cat:"月數", q:"初任及離職滿三年再任之證券商業務人員，應於到職後多久之內參加職前訓練？", a:"6個月", m:"新人上工半年內要補職前訓", conf:1, val:6},
+    {id:"p28", cat:"月數", q:"出席股東不足定額而為假決議時，依公司法應將假決議通知各股東，於多久期間內再行召集股東會？", a:"1個月", m:"假決議只是暫時的，一個月內要再開會確認", conf:1, val:1},
+    {id:"p29", cat:"月數", q:"證券投資信託事業經核發營業執照後，應於首次募集基金案件經核准函送達日起多久內開始募集？多久內募集成立該基金？", a:"6個月；30天", m:"半年內開募、一個月內成立（成立30天見d39）", conf:1, val:6},
     {id:"y29", cat:"年數", q:"繼續持有多少期間以上，持有已發行股份總數百分之十以上之股東，得委託信託事業擔任委託書徵求人？", a:"1年", m:"大股東找信託業代徵委託書，門檻是持股滿1年", conf:1, val:1},
     {id:"o61", cat:"其他", q:"透過櫃檯買賣中心之國際債券交易系統，美金計價國際債券之交易單位為？", a:"美金10萬元", m:"國際債券交易系統，美金單位湊10萬元", conf:1, val:100000},
     {id:"y30", cat:"年數", q:"公司對員工之新股優先認購權所認股份，得限制在一定期間不得轉讓，其期間最長不得超過多久？", a:"2年", m:"員工認新股，鎖股期最長2年（別跟庫藏股y3的2年搞混）", conf:1, val:2},
@@ -4911,6 +4939,10 @@ window.switchTab=function(tab,btn){
     {id:"d40", cat:"天數", q:"已公開完整式財務預測之公司，經發現財務預測有錯誤，應於發現之日起幾日內公告申報更正後財務預測？", a:"10天", m:"財測寫錯別拖，10天內更正上報", conf:1, val:10},
     {id:"d41", cat:"天數", q:"以已發行股票辦理初次上市或初次上櫃之公開申購配售承銷案件，完成認購人申購、預扣價款及中籤通知等事宜後，於第幾天為辦理股票掛牌上市或上櫃公告？", a:"第10天", m:"申購抽籤忙完，第10天掛牌放鞭炮（競拍第5天開標，掛牌要再等一倍）", conf:1, val:10},
     {id:"d42", cat:"天數", q:"公開發行公司依規定公開財務預測者，應於公開之即日起算幾日內申報？", a:"2天", m:"財測一公開，2天內就要報上去（寫錯更正才給10天）", conf:1, val:2},
+    {id:"d43", cat:"天數", q:"有價證券之募集、發行或補辦公開發行，應於金管會核准申報生效之日起幾日內，將修正後公開說明書定本以電子檔案上傳至指定資訊申報網站？", a:"30天", m:"生效後一個月內，定本上傳網站", conf:1, val:30},
+    {id:"d44", cat:"天數", q:"股東會之召集程序或決議方法違反法令或章程時，股東得自決議之日起多久內，訴請法院撤銷其決議？", a:"30天", m:"開會違規，30天內告上法院撤銷", conf:1, val:30},
+    {id:"d45", cat:"天數", q:"依「發行人募集與發行有價證券處理準則」，轉換公司債自發行日後屆滿一定期間至到期日前幾日止，持有人得隨時請求轉換？", a:"10天", m:"可轉債到期前10天收攤，不能再轉", conf:1, val:10},
+    {id:"d46", cat:"天數", q:"每一會計年度終了，董事會應編造各種會計表冊，並於股東常會開會幾日前，交監察人查核？", a:"30天", m:"表冊提前一個月交監察人查帳", conf:1, val:30},
     {id:"y31", cat:"年數", q:"證券投資顧問事業在各種傳播媒體提供投資分析者，應將節目錄影及錄音存查，並至少保存多久？", a:"1年", m:"投顧上電視，錄影錄音留一年", conf:1, val:1},
     {id:"r58", cat:"比例", q:"公開發行公司取得或處分非上市（櫃）公司有價證券之交易金額達多少以上，應洽請會計師就交易價格之合理性表示意見？", a:"實收資本額20%或新臺幣3億元以上", m:"大額非上市交易，二成或三億找會計師把關", conf:1, val:0.2},
     {id:"r59", cat:"比例", q:"目前在臺灣證券交易所買賣之ETF，其證券交易稅為？", a:"賣出者千分之一", m:"ETF證交稅優惠，賣方課千分之一（一般股票是千分之三）", conf:1, val:0.001},
@@ -4942,6 +4974,15 @@ window.switchTab=function(tab,btn){
     {id:"r78", cat:"比例", q:"科技事業申請上市，其申請上市最近期及其最近一個會計年度財務報告之淨值，不得低於財務報告所列示股本之多少？", a:"三分之二", m:"科技、文創上市，淨值都要守住股本三分之二", conf:1, val:0.6667},
     {id:"r79", cat:"比例", q:"相互投資公司知有相互投資之事實者，其得行使之表決權，不得超過被投資公司已發行有表決權股份總數之多少？", a:"三分之一", m:"互相持股，表決權只剩三分之一能用", conf:1, val:0.3333},
     {id:"r80", cat:"比例", q:"私募普通公司債，其發行總額除經主管機關徵詢目的事業中央主管機關同意者外，不得逾全部資產減去全部負債餘額之多少？", a:"400%", m:"私募普通債，額度放寬到淨資產四倍（公募無擔保債只有二分之一）", conf:1, val:4},
+    {id:"r81", cat:"比例", q:"違約證券商除負擔違約處理之價金差額及相關費用外，並應就應屆給付結算款券不足部分支付櫃買中心多少之違約金？", a:"1%", m:"違約交割，罰不足額的百分之一", conf:1, val:0.01},
+    {id:"r82", cat:"比例", q:"證券商在集中交易市場買賣，當日輸入委託或自行買賣總金額，不得超過其可動用資金淨額的幾倍？", a:"20倍", m:"正常券商額度20倍；淨值腰斬才縮到5倍（r48）", conf:1, val:20},
+    {id:"r83", cat:"比例", q:"多重資產型基金投資任一種核准資產種類之總金額，不得超過本基金淨資產價值之多少？", a:"70%", m:"多重資產別偏食，單一資產最多七成", conf:1, val:0.7},
+    {id:"r84", cat:"比例", q:"槓桿反向ETF之標的指數成分證券均為國內有價證券者，該受益憑證每日市價升降幅度為多少乘以該基金之倍數？", a:"10%×倍數", m:"一般漲跌10%，槓桿幾倍就乘幾倍", conf:1, val:0.1},
+    {id:"r85", cat:"比例", q:"上市、上櫃公司發行轉換公司債時，應提出多少比例委託證券承銷商辦理公開承銷？", a:"100%", m:"可轉債全部（百分百）交給承銷商公開承銷", conf:1, val:1},
+    {id:"r86", cat:"比例", q:"已依證交法發行股票之公司，募集與發行有擔保公司債、轉換公司債或附認股權公司債，其發行總額原則上不得逾全部資產減去全部負債餘額之多少？", a:"200%", m:"有擔保或可轉的債，淨資產兩倍封頂；私募普通債400%（r80）", conf:1, val:2},
+    {id:"r87", cat:"比例", q:"採洽商銷售之承銷案件，除經主管機關核准者外，普通公司債案件每一認購人認購數量不得超過該次承銷總數之多少？", a:"50%", m:"普通公司債洽商，一人最多吃一半（附認股權債只能一成，r68）", conf:1, val:0.5},
+    {id:"r88", cat:"比例", q:"10年期公債期貨每日漲跌幅限制為前一交易日結算價之多少？（例：結算價100，漲停103）", a:"3%", m:"公債期貨波動小，漲跌只給3%", conf:1, val:0.03},
+    {id:"r89", cat:"比例", q:"公司與他公司之已發行有表決權之股份總數有多少以上為相同之股東持有或出資者，推定為有控制與從屬關係？", a:"半數（二分之一）", m:"同一批股東握過半股份，推定為母子", conf:1, val:0.5},
     {id:"o67", cat:"其他", q:"申請於臺灣證券交易所上市之認購（售）權證，其標的證券為國內股票者，標的市值應達多少？", a:"100億元", m:"上市權證標的要百億大咖（上櫃只要40億）", conf:1, val:10000000000},
     {id:"o68", cat:"其他", q:"公司依證券交易法第14條之2第1項設置獨立董事，其人數不得少於多少？", a:"2人；董事席次1/5", m:"獨董「二人、五分一」；設審計委員會才要3人", conf:1, val:2},
     {id:"o69", cat:"其他", q:"第二上櫃外國股票發行人指定之專責機構及存託機構，應於櫃檯買賣市場開市前多久，將原掛牌市場最近一營業日收盤價送達櫃買中心？", a:"30分鐘", m:"開市前半小時，把海外收盤價送到", conf:1, val:30},
@@ -4950,10 +4991,63 @@ window.switchTab=function(tab,btn){
     {id:"o72", cat:"其他", q:"上櫃公司董事為競選下一任董事，委任信託事業擔任委託書之徵求人，該信託事業得代理之股數為多少？", a:"無限制", m:"信託事業當徵求人，代理股數不設限", conf:1, val:0},
     {id:"o73", cat:"其他", q:"股票交易經證交所認有異常並嚴重影響市場交割安全時，原則上各證券商每日買進或賣出該股票之申報金額，每一分支機構不得超過新臺幣多少？", a:"1000萬元", m:"異常股票，每個分點一天限一千萬", conf:1, val:10000000},
     {id:"o74", cat:"其他", q:"證券投資信託事業或證券投資顧問事業經營全權委託投資業務，原則上接受單一客戶委託投資資產之金額不得低於新臺幣多少元？", a:"500萬元", m:"代操門檻五百萬起跳", conf:1, val:5000000},
+    {id:"o75", cat:"其他", q:"公開發行股票之公司依證交法選擇設置審計委員會者，委員會由全體獨立董事組成，其中至少應有幾人具備會計或財務專長？", a:"1人", m:"審計委員會三人起跳，至少一人懂會計（3人見o18）", conf:1, val:1},
+    {id:"o76", cat:"其他", q:"上市特別股發行總額低於多少者，臺灣證券交易所應報經主管機關終止其上市？", a:"2億元", m:"特別股縮水到2億以下就下市", conf:1, val:200000000},
+    {id:"o77", cat:"其他", q:"股票市價50元至未滿100元者，其升降單位為多少？", a:"0.1元", m:"50到100元，一跳一角", conf:1, val:0.1},
+    {id:"o78", cat:"其他", q:"策略性交易需求之借券交易，其出借數量應為幾個交易單位以上？", a:"10個交易單位", m:"策略性借券，起跳十張", conf:1, val:10},
+    {id:"o79", cat:"其他", q:"信用評等機構之設立標準，實收資本額不得少於新臺幣多少？", a:"5000萬元", m:"信評機構門檻五千萬", conf:1, val:50000000},
+    {id:"o80", cat:"其他", q:"公開申購配售制度下，每一投資人最多可申購幾個配售單位？（例：以三張為一配售單位，則最多申購三張）", a:"1個配售單位", m:"抽籤一人只能抽一單位", conf:1, val:1},
     {id:"y34", cat:"年數", q:"發行人編製公開說明書，若現金增資或發行公司債計畫係用於充實營運資金、償還債務，應列示未來幾年各月份之現金收支預測表？", a:"1年", m:"補營運金、還債，要交一年份逐月現金表", conf:1, val:1},
     {id:"y35", cat:"年數", q:"員工認股權憑證之存續期間不得超過幾年？", a:"10年", m:"員工認股權憑證最長十年（發行滿2年才能履約）", conf:1, val:10},
     {id:"y36", cat:"年數", q:"上櫃股票公司若欲符合得為融資融券之資格，其公司設立登記應滿幾年？", a:"3年", m:"上櫃股要信用交易，公司得先滿3歲", conf:1, val:3},
     {id:"y37", cat:"年數", q:"對於上市之有價證券，意圖影響集中交易市場有價證券交易價格，而散布流言或不實資料者，最高可處幾年以下有期徒刑？", a:"10年", m:"散布流言＝操縱市場，關到十年封頂（別和虛偽記載的7年搞混）", conf:1, val:10},
+    {id:"y38", cat:"年數", q:"未經主管機關許可而經營證券投資信託業務者，依投信投顧法規定，處幾年以下有期徒刑？", a:"5年", m:"無照開投信，最重關五年", conf:1, val:5},
+    {id:"y39", cat:"年數", q:"屬政府獎勵民間參與之國家重大公共建設事業（BOT），申請上市時其特許營運權尚有存續期間需至少多少年以上？", a:"20年", m:"BOT要上市，特許權至少還剩20年", conf:1, val:20},
+    // ↓ 2026-11-28 從 JY價值筆記 V9.8.0 章末題自動匯入（背數字題）
+    {id:"jy-inv5-48", cat:"天數", q:"在 MACD 中，計算差離值平均值 DEM（或一般所稱MACD 值），實務上採用幾天的指數平滑移動平均線？", a:"9日", m:"JY價值筆記 p.43", conf:1, val:9},
+    {id:"jy-inv5-53", cat:"天數", q:"在趨向指標 DMI 實務中，計算士DI 線時一般採用幾日的士DI 線？", a:"14", m:"JY價值筆記 p.43", conf:1, val:14},
+    {id:"jy-law2-8", cat:"比例", q:"股份有限公司於彌補虧損完納一切稅捐後，分派盈餘時，除了法定盈餘公積，已達實收資本額時外，依法應提出多少法定盈餘公積？", a:"百分之十", m:"JY價值筆記 p.161", conf:1, val:10},
+    {id:"jy-law2-13", cat:"天數", q:"符合公司法規定資格之股份有限公司少數股東，得以書面記明提議事項及理由，請求董事會召集股東臨時會，如董事會在請求提出後幾日內不為召集之通知時，股東得報請經主管機關許可，自行召集？", a:"十五日", m:"JY價值筆記 p.161", conf:1, val:15},
+    {id:"jy-law2-19", cat:"天數", q:"公開發行公司應於股東會召開日前備妥股東會議事手冊及補充資料，則應於股東常會開會幾日前，上傳資料電子檔至公開資訊觀測站？", a:"21日", m:"公開發行公司股東會議事手冊應行記載及遵行事項辦法第6條公司應於股東常會開會二十一日前或股東臨時會開會十五日前，將股東會議事手冊及前項會議補充資料，製作電子檔案傳", conf:1, val:21},
+    {id:"jy-law3-3", cat:"天數", q:"上市公司與上櫃公司每月應公告並申報上月份營運情形，請問應於每月幾日以前公告並申報？", a:"十日", m:"JY價值筆記 p.169", conf:1, val:10},
+    {id:"jy-law3-16", cat:"月數", q:"甲持續買入乙公開發行公司股份，至六月十日超過股份總額百分之十，則甲自取得大股東身分當日起多久內不得轉讓所持有乙公司之股票？", a:"6個月", m:"JY價值筆記 p.170", conf:1, val:6},
+    {id:"jy-law3-18", cat:"天數", q:"上市上櫃公司董事、監察人、經理人或持有公司股份超過股份總額百分之十之股東，於向主管機關申報轉讓之日起幾日後，方能於集中交易市場或證券商營業處所將所持有之股票出售？", a:"3 日", m:"JY價值筆記 p.170", conf:1, val:3},
+    {id:"jy-law3-29", cat:"月數", q:"上市公司買回股份之執行期間為多久？", a:"2個月", m:"JY價值筆記 p.171", conf:1, val:2},
+    {id:"jy-law3-41", cat:"年數", q:"依「公開發行公司出席股東會使用委託書規則」規定，持有已發行股份總數10%以上之股東，且繼續持有多少期間以上，得委託信託事業擔任委託書徵求人？", a:"一年", m:"JY價值筆記 p.172", conf:1, val:1},
+    {id:"jy-law3-52", cat:"年數", q:"受公開發行公司委託代辦股務之機構，其主管至少一人須有幾年以上之股務作業實務經驗？", a:"五年", m:"JY價值筆記 p.173", conf:1, val:5},
+    {id:"jy-law3-58", cat:"年數", q:"我國資本額達新臺幣100億元之上市上櫃公司之合併財務報告子公司，應自何時起完成溫室氣體盤查之確信資訊揭露？", a:"2027 年", m:"JY價值筆記 p.173", conf:1, val:2027},
+    {id:"jy-law4-14", cat:"天數", q:"發行人申報募集與發行有價證券，至申報生效前，發生證券交易法§36 第3項第2款規定對股東權益或證券價格有重大影響之事項，應依規定於事實發生日起幾日內公告並申報？", a:"二日", m:"JY價值筆記 p.179", conf:1, val:2},
+    {id:"jy-law4-15", cat:"天數", q:"股票之發行人須於發生對股東權益有重大影響事項之日起幾日內，將該事項向主管機關申報公告並將抄本送證券櫃檯買賣中心供公眾閱覽？", a:"二日", m:"JY價值筆記 p.179", conf:1, val:2},
+    {id:"jy-law4-24", cat:"月數", q:"依「證券交易法」之規定，私人間直接讓受不超過一交易單位之私募有價證券，前後二次讓受之行為，不得少於幾個月？", a:"3 個月", m:"JY價值筆記 p.180", conf:1, val:3},
+    {id:"jy-law4-64", cat:"其他", q:"證券商發行指數投資證券總額，不得超過最近期經會計師查核簽證之財務報告淨值之百分之。", a:"五十", m:"JY價值筆記 p.183", conf:1, val:50},
+    {id:"jy-law4-72", cat:"營業日", q:"發行人募集與發行海外有價證券，依規定檢齊相關書件提出申報，於金融監督管理委員會及其指定之機構收到申報書即日起屆滿幾個營業日申報生效？", a:"12個營業日", m:"JY價值筆記 p.184", conf:1, val:12},
+    {id:"jy-law4-76", cat:"比例", q:"金融業公開說明書應記載之主要股東為持股達何比例以上者？", a:"百分之一", m:"財團法人中金融業募集發行有價證券公開說明書應行記載事項準則第11條主要股東名單：列明持股比例達百分之一以上之股東.", conf:1, val:1},
+    {id:"jy-law5-10", cat:"比例", q:"某證券商為專營證券業務之上櫃公司，且其特別盈餘公積尚未達實收資本額，則該證券商應於每年稅後盈餘項下，提存多少比例之特別盈餘公積？", a:"百分之二十", m:"JY價值筆記 p.189", conf:1, val:20},
+    {id:"jy-law5-11", cat:"天數", q:"證券商應按月編造資本適足明細申報表一份，於次月何日前送達證交所？", a:"十日", m:"JY價值筆記 p.189", conf:1, val:10},
+    {id:"jy-law5-18", cat:"其他", q:"綜合證券商之最低實收資本額應為新臺幣（沒有分支機構）：", a:"10億元", m:"JY價值筆記 p.190", conf:1, val:10},
+    {id:"jy-law5-19", cat:"其他", q:"綜合證券商之最低應向金融監督管理委員會所指定之銀行提存營業保證金為新臺幣（沒有分支機構）？", a:"一億元", m:"JY價值筆記 p.190", conf:1, val:1},
+    {id:"jy-law5-28", cat:"年數", q:"證券商營業員因違反法令受解職處分，則未滿下列何期限不得再從事證券業務？", a:"3年", m:"JY價值筆記 p.191", conf:1, val:3},
+    {id:"jy-law5-29", cat:"年數", q:"證券商之在職人員應每幾年參加在職訓練？", a:"3年", m:"JY價值筆記 p.191", conf:1, val:3},
+    {id:"jy-law5-30", cat:"其他", q:"公司制證券交易所之最低實收資本額為新臺幣：", a:"5 億元", m:"JY價值筆記 p.191", conf:1, val:5},
+    {id:"jy-law5-35", cat:"天數", q:"因應公司法第22條之1之修正並促進公司資訊透明及落實洗錢防制作為，公司自民國107 年11月1日起應依法於「公司負責人及主要股東資訊申報平臺」申報負責人及主要股東資訊，其有變動者，並應於變動後多少日內為之？", a:"15 日", m:"公司法第22-1條 …其有變動者，並應於變動後十五日內為之.", conf:1, val:15},
+    {id:"jy-law6-9", cat:"其他", q:"證券經紀商辦理公開申購配售所收之每件處理費為新臺幣多少元？", a:"20元", m:"JY價值筆記 p.195", conf:1, val:20},
+    {id:"jy-law6-23", cat:"比例", q:"集團企業中之公開發行公司申請上櫃，申請公司與同屬集團企業公司之主要業務或產品，須無相互競爭之情形且具有獨立行銷之開發潛力者，否則不宜上櫃，所稱主要業務或產品係指最近二個會計年度均占各該年度總營業收入多少百分比以上者？", a:"30%", m:"上櫃公司降低對重要子公司直接或間接持股比例，於三年內累積達百分之十以上或喪失控制力者，應事先委請獨立專家就歷次價格合理性及對上櫃公司股東權益之影響出具意見書。財", conf:1, val:30},
+    {id:"jy-law7-36", cat:"其他", q:"凡一次買賣同一上市證券數量相當於多少交易單位以上者，為單一證券鉅額買賣？", a:"五百", m:"JY價值筆記 p.204", conf:1, val:500},
+    {id:"jy-law7-52", cat:"其他", q:"集中交易市場存託憑證買賣之一個交易單位為何？", a:"一千單位", m:"臺灣證券交易所股份有限公司存託憑證買賣辦法第4條存託憑證申報買賣之數量，應為一交易單位，或其整倍數，並以一千單位為一交易單位。", conf:1, val:1000},
+    {id:"jy-law9-6", cat:"其他", q:"自辦融資融券之證券經紀商對客戶融資或融券之總金額，分別不得超過其淨值之幾倍？", a:"2.5 倍", m:"JY價值筆記 p.216", conf:1, val:2.5},
+    {id:"jy-law9-8", cat:"月數", q:"開立受託買賣帳戶滿幾個月才可申請開立信用帳戶？ 1", a:"三個月", m:"JY價值筆記 p.216", conf:1, val:3},
+    {id:"jy-law10-1", cat:"天數", q:"證券投資信託事業募集之證券投資信託基金，除信託業兼營證券投資信託業務者外，應自開始募集日起幾日內募集成立？", a:"30 日", m:"JY價值筆記 p.221", conf:1, val:30},
+    {id:"jy-law10-6", cat:"天數", q:"客戶與投顧事業訂定書面證券投資顧問契約，客戶得自收受書面契約之日起幾日內終止契約？", a:"七日", m:"JY價值筆記 p.221", conf:1, val:7},
+    {id:"jy-law10-11", cat:"比例", q:"證券投資信託事業募集之基金，投資於任一公司所發行無擔保公司債之總額，不得超過該公司所發行無擔保公司債總額之多少？", a:"10%", m:"JY價值筆記 p.221", conf:1, val:10},
+    {id:"jy-law10-21", cat:"年數", q:"受益人之收益分配請求權，自收益發放日起多久內不行使而消滅？", a:"五年", m:"JY價值筆記 p.222", conf:1, val:5},
+    {id:"jy-law10-30", cat:"其他", q:"證券投資信託事業對符合主管機關所定條件之自然人、法人或基金以受益憑證進行私募時，其人數限制為何？", a:"不得超過99人", m:"證券投資信託及顧問法第11條證券投資信託事業得對下列對象進行受益憑證之私募：一、銀行業、票券業、信託業、保險業、證券業或其他經主管機關核准之法人或機構。二、符合", conf:1, val:99},
+    {id:"jy-law10-38", cat:"其他", q:"已兼營期貨顧問業務之證券投資顧問事業申請經營全權委託投資業務，或證券投資顧問事業同時申請經營全權委託投資業務及兼營期貨顧問業務者，實收資本額應達新臺幣多少元？證券投資信託事業或證券投資顧問事業經營全權委託投資業務，原則上其接受單一客戶委託投資資產之金額不得低於新臺幣多少元？", a:"一千萬元", m:"JY價值筆記 p.224", conf:1, val:10000000},
+    {id:"jy-law10-40", cat:"其他", q:"投信或投顧經營全權委託業務，須增提營業保證金，實收資本額新臺幣二億元以上，而未達新臺幣三億元者，應增提多少金額？", a:"二千萬元", m:"JY價值筆記 p.224", conf:1, val:20000000},
+    {id:"jy-law10-44", cat:"年數", q:"依「境外基金匯回金融投資管理運用瓣法」規定，針對我國個人與企業之境外資金匯回，規範資金專戶管理運用，自存入存款專戶之日起算，屆滿幾年後得全部取回？", a:"7年", m:"境外資金匯回金融投資管理運用辦法第7條第三條金融投資之資金，應自其存入外匯存款專戶之日起算，屆滿五年始得取回三分之一，屆滿六年得再取回三分之一，屆滿七年得全部取", conf:1, val:7},
+    {id:"jy-law11-26", cat:"年數", q:"會計師未依有關法規規定與一般公認審計準則查核公司財務報告，而於內容有重大虛偽不實或錯誤情事未予敘明者，可處幾年以下有期徒刑？", a:"5年", m:"JY價值筆記 p.231", conf:1, val:5},
+    {id:"jy-law11-28", cat:"年數", q:"投信事業之經理人甲要求已被該事業經營之基金列入投資組合之上市公司，年節送大紅包，最高可處幾年有期徒刑？", a:"5年", m:"JY價值筆記 p.232", conf:1, val:5},
+    {id:"jy-law11-34", cat:"年數", q:"依「證券交易法」規定，主管機關發現證券商之董事、監察人及受僱人有違背本法或其他有關法令之行為，足以影響證券業務之正常執行者，得隨時命令該證券商停止其幾年以下業務之執行或解除其職務？", a:"1年", m:"JY價值筆記 p.232", conf:1, val:1},
+    {id:"jy-law11-47", cat:"其他", q:"為使保護機構得以順利進行訴訟，以爭取投資人、交易人之權利，投保法特別在裁判費與擔保費用方面給予優遇，如依「證券投資人及期貨交易人保護法」§35規定，訴訟標的金額或價額超過新臺幣元者，超過部分暫免繳裁判費？", a:"三千萬", m:"JY價值筆記 p.233", conf:1, val:30000000}
   ];
 
   // seedData 本來刻意包在這個 IIFE 裡跟外面隔開，但「數字記憶猜題參考」（弱點分析分頁）
@@ -7490,7 +7584,47 @@ document.getElementById('sf-date').value=todayStr();
     else if(ok){sfx('ok');confetti(stage,14);floatText(stage,'+1','var(--green)')}
     else{sfx('bad');floatText(stage,'再想一下','var(--red)')}
     if(navigator.vibrate&&!ok)try{navigator.vibrate(60)}catch(e){}}
-  function render(){Array.prototype.forEach.call($('caModes').children,function(b){b.classList.toggle('on',b.dataset.m===mode)});stats();
+  // ── 📘 教材題庫（JY筆記章末計算題，原頁截圖）──
+  var JY_CNT={"inv1": 6, "inv2": 13, "inv3": 10, "inv4": 43, "inv5": 8, "inv6": 29, "inv7": 3, "inv9": 13, "inv10": 1, "fin1": 2, "fin2": 12, "fin3": 16, "fin4": 7, "fin5": 18, "fin6": 15, "fin7": 13, "fin8": 6, "fin9": 6, "fin10": 1, "fin11": 6, "fin12": 35};
+  var JY_NAME={fin:['財報基本觀念','資產（一）','資產（二）','負債','權益','綜合損益表','損益兩平與槓桿','盈餘品質','現金流量表','財報分析方法','投資融資與租賃','財務比率分析','常用公式'],inv:['各類投資工具','債券特性','存續期間與價格','股價評估與報酬率','技術分析','風險指標與CAPM','EF、CML、SML','效率市場','衍生性商品與選擇權','經濟指標']};
+  var JKEY='jy-calc-progress-v1',JP={};try{JP=JSON.parse(localStorage.getItem(JKEY)||'{}')||{}}catch(e){JP={}}
+  function jsave(){try{localStorage.setItem(JKEY,JSON.stringify(JP))}catch(e){}}
+  var jy={key:'',filter:'all',cache:{},open:{}};try{jy.key=localStorage.getItem('jy-calc-key')||''}catch(e){}
+  if(!JY_CNT[jy.key])jy.key='fin6';
+  function jyStats(){var tot=0,done=0,ok=0,bad=0;Object.keys(JY_CNT).forEach(function(k){tot+=JY_CNT[k]});
+    Object.keys(JP).forEach(function(id){done++;if(JP[id].r==='ok')ok++;else bad++});
+    $('caSub').textContent='JY價值筆記章末計算題（原頁截圖）：財務分析 137 題、投資學 126 題';
+    $('caStats').innerHTML=[[tot,'總題數'],[done+' / '+tot,'做過的題數'],[ok,'最近一次算對'],[bad,'最近一次算錯']].map(function(x){return '<div class="ca-stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'}).join('');}
+  function jyFit(root){Array.prototype.forEach.call((root||$('caBody')).querySelectorAll('.jy-crop.main'),function(el){var img=el.querySelector('img');
+    var go=function(){var open=el.closest('.jy-q').classList.contains('open'),cut=parseFloat(el.dataset.cut);el.style.maxHeight=(open||cut>=0.999)?'none':Math.max(20,img.clientHeight*cut-3)+'px'};
+    if(img.complete&&img.naturalWidth)go();else img.addEventListener('load',go,{once:true})})}
+  function jyCard(q){var p=JP[q.id],o=!!jy.open[q.id];
+    var st=p?'<span class="jy-st '+p.r+'">'+(p.r==='ok'?'✓ 算對':'✗ 算錯')+(p.n>1?'（做過 '+p.n+' 次）':'')+'</span>':'';
+    return '<div class="jy-q'+(o?' open':'')+'" data-id="'+esc(q.id)+'"><div class="jy-meta"><b>第 '+q.num+' 題</b><span>教材 p.'+q.page+'</span>'+st+'<button data-jyt>'+(o?'遮住答案':'看答案與詳解')+'</button></div>'+
+      (q.pre||[]).map(function(src){return '<div class="jy-crop"><img src="'+src+'" alt=""><div class="jy-mask"></div></div>'}).join('')+
+      '<div class="jy-crop main" data-cut="'+q.cut+'"><img src="'+q.main+'" alt="第'+q.num+'題"><div class="jy-mask"></div></div>'+
+      (q.cont||[]).map(function(src){return '<img class="jy-cont" src="'+src+'" alt="">'}).join('')+
+      '<div class="jy-mark"><button data-r="ok">✅ 我算對了</button><button data-r="bad">❌ 算錯／不會</button></div></div>'}
+  function jyView(){jyStats();
+    var opts='';['fin','inv'].forEach(function(s){opts+='<optgroup label="'+(s==='fin'?'財務分析':'投資學')+'">';
+      for(var c=1;c<=13;c++){var k=s+c;if(!JY_CNT[k])continue;opts+='<option value="'+k+'"'+(k===jy.key?' selected':'')+'>'+(s==='fin'?'財分':'投資')+' 第'+c+'章 '+JY_NAME[s][c-1]+'（'+JY_CNT[k]+'）</option>'}opts+='</optgroup>'});
+    var h='<div class="jy-bar"><select id="jyCh">'+opts+'</select><select id="jyF"><option value="all"'+(jy.filter==='all'?' selected':'')+'>全部</option><option value="todo"'+(jy.filter==='todo'?' selected':'')+'>還沒做的</option><option value="bad"'+(jy.filter==='bad'?' selected':'')+'>算錯的</option></select></div>'+
+      '<div class="ca-muted" style="margin-bottom:10px">先遮住答案自己算，按「看答案與詳解」對答案後，再標記算對或算錯。卡超過 20 分鐘就直接看詳解。</div><div id="jyList">';
+    var data=jy.cache[jy.key];
+    if(!data){h+='<div class="ca-card">載入中…</div></div>';$('caBody').innerHTML=h;
+      if(!window.jyCalcFetch){$('jyList').innerHTML='<div class="ca-card">請先登入儀表板。</div>';return}
+      var want=jy.key;window.jyCalcFetch(want).then(function(r){jy.cache[want]=r;if(mode==='jy'&&jy.key===want)jyView()}).catch(function(){if(mode==='jy')$('jyList').innerHTML='<div class="ca-card">讀取失敗：請確認已登入、網路正常，再切換一次章節。</div>'});return}
+    var list=data.filter(function(q){var p=JP[q.id];return jy.filter==='all'||(jy.filter==='todo'&&!p)||(jy.filter==='bad'&&p&&p.r==='bad')});
+    h+=list.length?list.map(jyCard).join(''):'<div class="ca-card">'+(jy.filter==='bad'?'這章沒有算錯的題目 🎉':'這章都做過了 🎉　把篩選改成「全部」可以再刷一輪。')+'</div>';
+    h+='</div>';$('caBody').innerHTML=h;jyFit()}
+  function jyClick(t){var el,q=t.closest('.jy-q');
+    if(t.closest('[data-jyt]')&&q){var id=q.dataset.id;jy.open[id]=!jy.open[id];q.classList.toggle('open',jy.open[id]);t.closest('[data-jyt]').textContent=jy.open[id]?'遮住答案':'看答案與詳解';sfx(jy.open[id]?'open':'close');jyFit(q);return true}
+    if((el=t.closest('.jy-mark button'))&&q){var id2=q.dataset.id,p=JP[id2]||{n:0};p.n++;p.r=el.dataset.r;p.t=Date.now();JP[id2]=p;jsave();sfx(p.r==='ok'?'ok':'bad');jy.open[id2]=false;
+      var y=window.scrollY;jyView();window.scrollTo(0,y);if(p.r==='ok')toast('✅ 第 '+id2.split('-')[1]+' 題記錄為算對');return true}
+    return false}
+  function render(){Array.prototype.forEach.call($('caModes').children,function(b){b.classList.toggle('on',b.dataset.m===mode)});
+    if(mode==='jy'){jyView();return}
+    stats();
     if(mode==='overview')overview();else if(mode==='learn')learn();else practice()}
   function init(){
     if(!$('tab-calc'))return;
@@ -7500,6 +7634,7 @@ document.getElementById('sf-date').value=todayStr();
       else if(pr.answered&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sfx('next');pick();practice()}});
     $('caModes').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;sfx('next');mode=b.dataset.m;focusTopic=null;focusIds=null;render()});
     $('caBody').addEventListener('click',function(e){var t=e.target,el;
+      if(mode==='jy'){jyClick(t);return}
       // 每個互動都有聲音：作答、下一題另外處理；summary 交給 toggle 事件；其餘可點的東西都給 tap
       if(!t.closest('#caPO .ca-opt.click')&&t.id!=='caNext'&&t.id!=='caSkip'&&!t.closest('summary')&&t.closest('button,.ca-chip,.ca-row,.ca-opt'))sfx('tap');
       if((el=t.closest('[data-go]'))){var q=byId[el.dataset.go];mode='learn';learnSubj=q.subj;focusIds=[q.id];focusTopic=null;render();return}
@@ -7511,9 +7646,13 @@ document.getElementById('sf-date').value=todayStr();
       if(t.id==='caNext'||t.id==='caSkip'){sfx('next');pick();practice();return}
     });
     $('caBody').addEventListener('toggle',function(e){if(e.target.tagName==='DETAILS')sfx(e.target.open?'open':'close')},true);
-    $('caBody').addEventListener('change',function(e){var id=e.target.id;if(/^caP[STF]$/.test(id))sfx('select');
+    $('caBody').addEventListener('change',function(e){var id=e.target.id;
+      if(id==='jyCh'||id==='jyF'){sfx('select');if(id==='jyCh'){jy.key=e.target.value;try{localStorage.setItem('jy-calc-key',jy.key)}catch(x){}}else jy.filter=e.target.value;jyView();return}
+      if(/^caP[STF]$/.test(id))sfx('select');
       if(id==='caPS'){pr.subj=e.target.value;pr.topic=''}else if(id==='caPT')pr.topic=e.target.value;else if(id==='caPF')pr.filter=e.target.value;else return;
       pr.cur=null;pr.session={n:0,ok:0};practice()});
+    window.addEventListener('resize',function(){if(mode==='jy')jyFit()});
+    window.jyCalcOpen=function(key){mode='jy';if(JY_CNT[key]){jy.key=key;try{localStorage.setItem('jy-calc-key',key)}catch(x){}}jy.filter='all';var b=document.querySelector('#dashNav .nav-btn[data-tab="calc"]');if(b)switchTab('calc',b);render();};
     render();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
