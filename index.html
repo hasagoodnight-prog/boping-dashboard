@@ -595,6 +595,7 @@ tr:hover td{background:var(--bg3)}
 .aep-day{flex:1;background:var(--bg3);border-radius:var(--radius-sm);padding:7px 2px 6px;text-align:center}
 .aep-day.book{background:var(--blue-bg)}
 .aep-day.app{background:var(--amber-bg)}
+.aep-day.stat{background:var(--green-bg,var(--amber-bg))}
 .aep-day .aep-dow{font-size:10px;color:var(--text3);margin-bottom:3px}
 .aep-day .aep-ic{font-size:15px;line-height:1}
 .aep-week.has-today .aep-day:not(.today){opacity:.45}
@@ -2487,17 +2488,18 @@ function renderPlan(){
 const AEP_RULES_DEFAULT=`【三科優先順序】財務分析 > 法規與實務 > 投資學
 （財務分析分數最低、章節最多；教材閱讀順序另依作者建議把法規放最後，見下方）
 
-【教材天｜六日一】教材：JY價值筆記 高業 V9.8.0（共233頁，每章後面附練習題）
+【教材天｜六日＋三】教材：JY價值筆記 高業 V9.8.0（共233頁，每章後面附練習題）
 階段1（11/22～12/31）：計算題多、一章要寫很久，所以改成一天一章（很短的章才兩章併一天）
-　六日一：財務分析（到12/7）→ 投資學（12/12～12/27），一天一章
+　六、日、三：財務分析（到12/12）→ 投資學（12/13～12/30），一天一章
+　一：統計學複習日（週四統計學小考），不排高業進度；原本週一的章節移到同一週的週三
 　二、四：法規與實務一天一章（12/1～12/31，沒有計算，排在 App 刷題之後讀）
 　算不出來的計算題拍照丟進「新截圖」，會自動進計算題詳解報告；同一題卡超過20分鐘就先跳過
 　章末題目答錯的拍照丟進「新截圖」，自動進儀表板教材錯題
-　12/28 補強錯題多的章節（緩衝日，前面落後就用這天補）
-階段2（1/2～1/24）：歷屆試題＋限時作答＋完整模擬考（1/17投資、1/18財分），只重做錯題多的章節
+　沒有緩衝日了（財分第6章晚一天，後面全部往後一格）；1/1 補強錯題多的章節
+階段2（1/2～1/24）：歷屆試題＋限時作答＋完整模擬考（1/17投資、1/20財分），只重做錯題多的章節
 階段3（1/29～1/30）：停止新內容，只做計時模擬考；1/31 考試
 
-【App刷題天｜二三四五｜約38天｜5,550題歷屆試題池】
+【App刷題天｜二四五｜約27天｜5,550題歷屆試題池】
 科目分配比例：財務分析4：法規2：投資學1
 每刷完一輪去看儀表板「三科合計分數」圖，用及格線210檢視要不要調整分配比例
 既有362題（儀表板錯題）＋50題（計算題錯題）這批錯題庫，排進每週至少一次「只複習錯題」時段，不要只衝新題量`;
@@ -2526,7 +2528,7 @@ function renderAdvancedExamPanel(){
   // 一週節奏：六日一＝讀新教材，二三四五＝App刷題
   const weekEl=document.getElementById('aep-week');
   if(weekEl){
-    const DOW=[{d:'一',cls:'book',ic:'📘'},{d:'二',cls:'app',ic:'📱⚖️'},{d:'三',cls:'app',ic:'📱'},{d:'四',cls:'app',ic:'📱⚖️'},{d:'五',cls:'app',ic:'📱'},{d:'六',cls:'book',ic:'📘'},{d:'日',cls:'book',ic:'📘'}];
+    const DOW=[{d:'一',cls:'stat',ic:'📊'},{d:'二',cls:'app',ic:'📱⚖️'},{d:'三',cls:'book',ic:'📘'},{d:'四',cls:'app',ic:'📱⚖️'},{d:'五',cls:'app',ic:'📱'},{d:'六',cls:'book',ic:'📘'},{d:'日',cls:'book',ic:'📘'}];
     const todayIdx=(new Date().getDay()+6)%7; // getDay: 日=0 → 轉成 一=0…日=6
     weekEl.classList.add('has-today');
     weekEl.innerHTML=DOW.map((x,i)=>`<div class="aep-day ${x.cls}${i===todayIdx?' today':''}">${i===todayIdx?'<span class="aep-today-tag">今天</span>':''}<div class="aep-dow">${x.d}</div><div class="aep-ic">${x.ic}</div></div>`).join('');
@@ -2534,7 +2536,7 @@ function renderAdvancedExamPanel(){
     let line=document.getElementById('aep-today-line');
     if(!line){line=document.createElement('div');line.id='aep-today-line';weekEl.parentNode.appendChild(line);}
     line.className='aep-today-line '+t.cls;
-    line.innerHTML=`今天星期${t.d}　→　<b>${t.ic} ${t.cls==='book'?'讀教材＋章末題':(t.d==='二'||t.d==='四')?'App 刷題＋法規一章':'App 刷題'}</b>`;
+    line.innerHTML=`今天星期${t.d}　→　<b>${t.ic} ${t.cls==='stat'?'統計學複習（不排高業）':t.cls==='book'?'讀教材＋章末題':(t.d==='二'||t.d==='四')?'App 刷題＋'+lawTodayLabel():'App 刷題'}</b>`;
   }
 
   // 三科戰力：從quizScores即時算平均分，由低到高排序（分數最低＝優先度最高，排最前面）
@@ -2866,9 +2868,10 @@ function renderTodayCard(todayTasks,allTasks,today){
   // 高業戰線額外提示今天是教材天還是 App 刷題天（跟高業面板的一週節奏同一套規則）
   let hint='';
   if(isAdvancedExamTrack(activeTrackId)){
-    const isBook=[0,1,6].includes(d.getDay());
+    const isStat=d.getDay()===1;
+    const isBook=[0,3,6].includes(d.getDay());
     const isLaw=[2,4].includes(d.getDay());
-    hint=`<div class="today-hint">${isBook?'📘 今天是教材天：讀一章新教材＋做章末練習題':isLaw?'📱 App 刷題天＋⚖️ 法規讀一章':'📱 今天是 App 刷題天'}</div>`;
+    hint=`<div class="today-hint">${isStat?'📊 今天是統計學複習日：不排高業進度（週四小考）':isBook?'📘 今天是教材天：讀一章新教材＋做章末練習題':isLaw?'📱 App 刷題天＋⚖️ '+lawTodayLabel().replace(/^法規/,'法規讀'):'📱 今天是 App 刷題天'}</div>`;
   }
   const order=t=>(t.frequency==='onetime'&&t.dueDate<today)?1:0; // 今天的排前面，過期沒做的排後面
   const list=[...todayTasks].sort((a,b)=>(taskIsDone(a)-taskIsDone(b))||(order(a)-order(b))||(a.order??0)-(b.order??0));
@@ -2981,6 +2984,15 @@ function customSums(quiz){
   let cur=0,max=0;
   (progressData.customItems||[]).forEach(c=>{ if(isQuizItem(c)!==quiz)return; cur+=c.current||0; max+=c.max||1; });
   return {cur,max};
+}
+/* 今天的法規任務是第幾章（例如「第1-2章」），用在「App 刷題＋法規…」這句；找不到就寫「法規一章」 */
+function lawTodayLabel(){
+  try{
+    const today=todayStr();
+    const t=tasks.find(x=>/法規/.test(x.title||'')&&isTodayTask(x,today));
+    const m=t&&/第\s*[0-9０-９]+(?:\s*[-–~～、]\s*[0-9０-９]+)?\s*章/.exec(t.title||'');
+    return m?'法規'+m[0].replace(/\s/g,''):'法規一章';
+  }catch(e){return '法規一章';}
 }
 function getAllProgressItems(){
   const pd=progressData;
