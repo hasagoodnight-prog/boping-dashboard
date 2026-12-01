@@ -2824,6 +2824,14 @@ function formatTaskDueDate(dateStr){
 }
 
 // 新教材章節任務 → 對應到 🧮 計算題分頁「📘 教材題庫」的章節（例：新教材｜財務分析第7-8章 → fin7）
+/* progressMulti：["ql","qf","label:投資題庫"]；label: 開頭的用進度項目名稱比對（自己新增的項目 id 不固定） */
+function taskMultiItems(t){
+  if(!Array.isArray(t.progressMulti)||!t.progressMulti.length)return [];
+  let items=[];try{items=getAllProgressItems();}catch(e){return [];}
+  return t.progressMulti.map(k=>String(k).startsWith('label:')?items.find(x=>x.label.includes(String(k).slice(6))):items.find(x=>x.key===k)).filter(Boolean);
+}
+function taskMultiKeys(t){return taskMultiItems(t).map(x=>x.key);}
+function taskMultiLabels(t){return taskMultiItems(t).map(x=>x.label.replace(/完成期數|完成/g,'')).join('、');}
 function jyTaskKey(t){if(t.material!=='jy-v9.8'||!/^(fin|inv)$/.test(t.progressKey||''))return '';const m=String(t.title||'').match(/第(\d+)/);return m?t.progressKey+m[1]:'';}
 function taskItemHtml(t,today){
   const periodLabel={morning:'🌅 早上',noon:'☀️ 午休',night:'🌙 晚上',weekend:'📅 週末'};
@@ -2846,6 +2854,7 @@ function taskItemHtml(t,today){
           ${badgeHtml}
           ${t.time?`<span class="task-time-text">${escapeHTML(t.time)}</span>`:''}
           ${t.progressKey&&t.progressAmount?`<span class="task-time-text">打勾自動進度＋${Number(t.progressAmount)}章</span>`:''}
+          ${taskMultiKeys(t).length?`<span class="task-time-text">打勾自動進度：${escapeHTML(taskMultiLabels(t))}各＋${Number(t.progressMultiAmount||1)}</span>`:''}
           ${jyTaskKey(t)?`<button class="task-jy-btn" onclick="event.stopPropagation();window.jyCalcOpen&&window.jyCalcOpen('${jyTaskKey(t)}')">🧮 這章的計算題</button>`:''}
         </div>
       </div>
@@ -3250,6 +3259,11 @@ window.toggleTask=async function(id){
     // 新教材章節任務：打勾就把對應科目的章節進度加上這次讀的章數，取消打勾就扣回來
     if(t.progressKey&&t.progressAmount&&progressData&&progressData.trackId===t.trackId&&wasDone!==!!newDate){
       bumpProgress(t.progressKey,(newDate?1:-1)*Number(t.progressAmount));
+    }
+    // 一個任務同時推好幾條進度（例如 App 刷題：三科題庫各＋1 期）
+    if(taskMultiKeys(t).length&&progressData&&progressData.trackId===t.trackId&&wasDone!==!!newDate){
+      const step=(newDate?1:-1)*Number(t.progressMultiAmount||1);
+      taskMultiKeys(t).forEach(k=>bumpProgress(k,step));
     }
     // 剛打勾完成（不是取消）的那一下給個小彈跳回饋，比瞬間變色更有感
     if(!wasDone&&newDate){
