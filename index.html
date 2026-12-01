@@ -63,6 +63,7 @@ body{background:radial-gradient(1100px 600px at 12% -8%,#e4ecff 0%,transparent 5
 .stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
 .stat-label{font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
 .stat-val{font-size:22px;font-weight:600;color:var(--text)}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:4px;font-variant-numeric:tabular-nums}
 .stat-val.pos{color:var(--green)}
 .stat-val.neg{color:var(--red)}
 
@@ -1011,7 +1012,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
     <div class="stats stats-4" id="exam-stats-row">
       <div class="stat"><div class="stat-label">距離考試</div><div class="stat-val" id="p-countdown">—</div></div>
       <div class="stat"><div class="stat-label">今日完成</div><div class="stat-val" id="p-today">0/0</div></div>
-      <div class="stat"><div class="stat-label">整體進度</div><div class="stat-val" id="p-notes">—</div></div>
+      <div class="stat"><div class="stat-label">整體進度</div><div class="stat-val" id="p-notes">—</div><div class="stat-sub" id="p-notes-sub"></div></div>
       <div class="stat"><div class="stat-label">題庫進度</div><div class="stat-val" id="p-quiz">—</div></div>
     </div>
     <div id="pace-hint" style="font-size:12px;color:var(--text3);margin:-10px 0 18px;text-align:right"></div>
@@ -2981,9 +2982,13 @@ function updatePlanStats(){
   // progress
   const maxes=progressData.maxes||{};
   const cn=customSums(false),cq=customSums(true);
-  const totalPct=Math.round(((progressData.inv||0)+(progressData.fin||0)+(progressData.law||0)+cn.cur)/((maxes.inv??6)+(maxes.fin??8)+(maxes.law??11)+cn.max||1)*100);
-  setStatText(document.getElementById('p-notes'),totalPct+'%');
-  const qlPct=Math.round(((progressData.ql||0)+(progressData.qf||0)+cq.cur)/((maxes.ql??16)+(maxes.qf??16)+cq.max||1)*100);
+  const bookPct=((progressData.inv||0)+(progressData.fin||0)+(progressData.law||0)+cn.cur)/((maxes.inv??6)+(maxes.fin??8)+(maxes.law??11)+cn.max||1)*100;
+  const quizPct=((progressData.ql||0)+(progressData.qf||0)+cq.cur)/((maxes.ql??16)+(maxes.qf??16)+cq.max||1)*100;
+  // 整體進度＝教材章節和題庫各佔一半（直接加總的話題庫期數多，會蓋過教材）
+  setStatText(document.getElementById('p-notes'),Math.round((bookPct+quizPct)/2)+'%');
+  const subEl=document.getElementById('p-notes-sub');
+  if(subEl)subEl.textContent=`教材 ${Math.round(bookPct)}%｜題庫 ${Math.round(quizPct)}%`;
+  const qlPct=Math.round(quizPct);
   setStatText(document.getElementById('p-quiz'),qlPct+'%');
 }
 
