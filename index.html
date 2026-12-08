@@ -614,6 +614,18 @@ tr:hover td{background:var(--bg3)}
 .fit-day.done{background:var(--green-bg)}
 .fit-day.done b{color:var(--green-dim)}
 .fit-day.today{outline:2px solid var(--blue);outline-offset:-2px}
+button.fit-day{border:0;font-family:inherit;cursor:pointer}
+.fit-day.sel{background:var(--blue);color:#fff}
+.fit-day.sel b{color:#fff}
+.fit-tip{font-size:12px;color:var(--text3);margin-top:3px}
+.fit-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px}
+.fit-meta .fit-sug{margin-top:0}
+.fit-lastx{font-size:12px;color:var(--text3)}
+.fit-set-h{display:grid;grid-template-columns:22px 1fr 1fr 44px;gap:6px;font-size:11px;color:var(--text3);text-align:center}
+#track-task-card.fold #track-task-list{display:none}
+#track-task-card.fit .list-title{cursor:pointer;user-select:none}
+#track-task-card.fit .list-title::before{content:'▾ ';color:var(--text3)}
+#track-task-card.fit.fold .list-title::before{content:'▸ '}
 .fit-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .fit-chip{padding:6px 12px;border-radius:99px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:13px;cursor:pointer}
 .fit-chip.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
@@ -629,7 +641,7 @@ tr:hover td{background:var(--bg3)}
 .fit-sug.up{background:var(--green-bg);color:var(--green-dim);font-weight:600}
 .fit-sug.down{background:var(--amber-bg);color:var(--amber)}
 .fit-sets{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-.fit-set{display:grid;grid-template-columns:22px 1fr auto 1fr auto 44px;gap:6px;align-items:center;font-size:12px;color:var(--text3)}
+.fit-set{display:grid;grid-template-columns:22px 1fr 1fr 44px;gap:6px;align-items:center;font-size:12px;color:var(--text3)}
 .fit-set .n{font-weight:600;color:var(--text2);text-align:center}
 .fit-set input{width:100%;min-width:0;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);padding:8px;font-size:15px;text-align:center}
 .fit-set input:focus{outline:none;border-color:var(--blue)}
@@ -1122,7 +1134,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
             <button class="btn primary" onclick="saveTrackGoal()">儲存目標</button>
           </div>
         </div>
-        <div style="margin-top:14px">
+        <div style="margin-top:14px" id="track-progress-wrap">
           <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:5px"><span>整體進度</span><span id="track-progress-label">—</span></div>
           <div style="height:6px;background:var(--bg3);border-radius:4px;overflow:hidden"><div id="track-progress-bar" class="pbar-fill" style="height:100%;background:var(--blue);border-radius:4px;width:0%"></div></div>
         </div>
@@ -1136,9 +1148,9 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
         <div id="milestone-list"><div class="loading">載入中...</div></div>
       </div>
 
-      <div class="list-card">
+      <div class="list-card" id="track-task-card">
         <div class="list-header">
-          <span class="list-title">任務</span>
+          <span class="list-title" id="track-task-title" onclick="toggleTrackTaskFold()">任務</span>
           <button class="btn sm primary" onclick="openTaskModal()">＋ 新增任務</button>
         </div>
         <div id="track-task-list"><div class="loading">載入中...</div></div>
@@ -3104,6 +3116,12 @@ function renderProgressView(){
 
 
 // ── TRACK GOAL ──
+let fitTaskOpen=false;
+window.toggleTrackTaskFold=function(){
+  const tc=document.getElementById('track-task-card');
+  if(!tc||!tc.classList.contains('fit'))return;
+  fitTaskOpen=!fitTaskOpen;tc.classList.toggle('fold',!fitTaskOpen);
+};
 function renderTrackGoal(){
   const track=tracks.find(t=>t._id===activeTrackId);
   if(!track)return;
@@ -3114,6 +3132,15 @@ function renderTrackGoal(){
   if(isFitTrack(track._id)&&track.goal&&track.goal.includes('\n')){
     const [first,...rest]=track.goal.split('\n');
     view.innerHTML=escapeHTML(first)+`<details class="fit-goal-more"><summary>訓練規則（強度、加重、休息、熱身）</summary><div style="margin-top:6px">${escapeHTML(rest.join('\n'))}</div></details>`;
+  }
+  // 健身戰線：用訓練記錄追進度，不顯示空的進度條；課表任務收成「課表設定」
+  const fit=isFitTrack(track._id),pw=document.getElementById('track-progress-wrap');
+  if(pw)pw.style.display=fit?'none':'';
+  const tc=document.getElementById('track-task-card'),tt=document.getElementById('track-task-title');
+  if(tc&&tt){
+    tc.classList.toggle('fit',fit);
+    if(fit){tc.classList.toggle('fold',!fitTaskOpen);tt.textContent=`課表設定（${tasks.filter(x=>(x.trackId||'')===track._id).length}）`;}
+    else{tc.classList.remove('fold');tt.textContent='任務';}
   }
   const pct=computeTrackProgress(activeTrackId);
   document.getElementById('track-progress-label').textContent=pct==null?'—':pct+'%';
@@ -3357,7 +3384,8 @@ function renderFitPanel(){
   const weekHtml=week.map((d,i)=>{
     const wd=(i+1)%7,t=days.find(x=>taskWeekdays(x).includes(wd));
     const cls=(doneDates.has(d)?' done':t?' train':'')+(d===today?' today':'');
-    return `<div class="fit-day${cls}">${fitWd[wd]}<b>${doneDates.has(d)?'✓':t?escapeHTML(fitShort(t).replace('Day ','')):'休'}</b></div>`;
+    const inner=`${fitWd[wd]}<b>${doneDates.has(d)?'✓':t?escapeHTML(fitShort(t).replace('Day ','')):'休'}</b>`;
+    return t?`<button class="fit-day${cls}${t._id===fitSel?' sel':''}" data-fitsel="${escapeAttr(t._id)}" aria-label="${escapeAttr(fitShort(t))}">${inner}</button>`:`<div class="fit-day${cls}">${inner}</div>`;
   }).join('');
   const chips=days.map(t=>{
     const did=(workouts||[]).some(w=>w.taskId===t._id&&week.includes(w.date));
@@ -3377,23 +3405,21 @@ function renderFitPanel(){
       let nDone=0,nAll=0;
       body=(fitSel!==(todayDay&&todayDay._id)?`<div class="fit-note">今天不是 ${escapeHTML(fitShort(sel))} 的日子，記下來會算在今天。</div>`:'')+ex.map((e,i)=>{
         const meta=exMeta(e.n),sg=exSuggest(e),hist=fitSessions(e.n),st=(d.ex[i]||{sets:[]}).sets;
-        const last=hist[0]?`上次 ${hist[0].date.slice(5).replace('-','/')}：${fmtW(topW(hist[0].sets))} × ${hist[0].sets.map(s=>s.r).join('、')}`+(hist.length>1?`｜近 ${Math.min(hist.length,5)} 次最重 ${hist.slice(0,5).reverse().map(h=>topW(h.sets)||'自體').join('→')}`:''):'還沒有紀錄';
+        const last=hist[0]?`上次 ${hist[0].date.slice(5).replace('-','/')}：${fmtW(topW(hist[0].sets))} × ${hist[0].sets.map(s=>s.r).join('、')}`:'';
+        const sgMsg=/^第一次/.test(sg.msg)?'第一次：輕重量找手感':sg.msg;
         const rows=st.map((s,j)=>{nAll++;if(s.done)nDone++;return `<div class="fit-set${s.done?' done':''}" data-ex="${i}" data-set="${j}">
           <span class="n">${j+1}</span>
-          <input data-f="w" inputmode="decimal" placeholder="${meta.kind==='bw'?'加重 0':'kg'}" value="${escapeAttr(s.w)}" aria-label="第${j+1}組重量">
-          <span>kg ×</span>
+          <input data-f="w" inputmode="decimal" placeholder="${meta.kind==='bw'?'0':'kg'}" value="${escapeAttr(s.w)}" aria-label="第${j+1}組重量（公斤）">
           <input data-f="r" inputmode="numeric" placeholder="${e.lo===e.hi?e.hi:e.lo+'–'+e.hi}" value="${escapeAttr(s.r)}" aria-label="第${j+1}組${e.unit==='秒'?'秒數':'次數'}">
-          <span>${e.unit}${e.side?'/側':''}</span>
           <button class="fit-ok" data-fitok="1" aria-label="第${j+1}組完成">✓</button>
         </div>`;}).join('');
         return `<div class="fit-ex">
-          <div class="fit-ex-h"><b>${i+1}. ${escapeHTML(e.n)}</b><span class="fit-tgt">${e.sets} × ${e.lo===e.hi?e.hi:e.lo+'–'+e.hi} ${e.unit}${e.side?'／側':''}・休息 ${meta.rest>=150?'2–3 分':meta.rest>=105?'90–120 秒':'60–90 秒'}</span></div>
-          ${e.tip?`<div class="fit-last">💡 ${escapeHTML(e.tip)}</div>`:''}
-          <div class="fit-last">${escapeHTML(last)}</div>
-          <div class="fit-sug ${sg.cls}">${escapeHTML(sg.msg)}</div>
-          <div class="fit-sets">${rows}</div>
+          <div class="fit-ex-h"><b>${i+1}. ${escapeHTML(e.n)}</b><span class="fit-tgt">${e.sets}×${e.lo===e.hi?e.hi:e.lo+'–'+e.hi}${e.unit==='秒'?' 秒':''}${e.side?'／側':''}</span></div>
+          ${e.tip?`<div class="fit-tip">💡 ${escapeHTML(e.tip)}</div>`:''}
+          <div class="fit-meta"><span class="fit-sug ${sg.cls}">${escapeHTML(sgMsg)}</span>${last?`<span class="fit-lastx">${escapeHTML(last)}</span>`:''}</div>
+          <div class="fit-sets"><div class="fit-set-h"><span>組</span><span>kg</span><span>${e.unit==='秒'?'秒':'次'}${e.side?'／側':''}</span><span></span></div>${rows}</div>
         </div>`;
-      }).join('')+`<div class="fit-foot"><span class="fit-prog">已完成 ${nDone}/${nAll} 組・每組做完按 ✓ 會開始計時休息</span><button class="btn primary" data-fitfinish="1">完成訓練</button></div>`;
+      }).join('')+`<div class="fit-foot"><span class="fit-prog">${nDone}/${nAll} 組完成・按 ✓ 自動計時休息</span><button class="btn primary" data-fitfinish="1">完成訓練</button></div>`;
     }
   }
   const hist=(workouts||[]).slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0)).slice(0,12);
@@ -3405,7 +3431,6 @@ function renderFitPanel(){
   box.innerHTML=`<div class="form-card">
       <div class="fit-head"><b>🏋️ 今天練什麼</b><span class="fit-cnt">本週已練 ${weekCnt}/${days.filter(t=>taskWeekdays(t).length&&!/有氧|休息/.test(t.title||'')).length} 次</span></div>
       <div class="fit-week">${weekHtml}</div>
-      <div class="fit-chips">${chips}</div>
       ${body}
     </div>
     <div class="list-card"><div class="list-header"><span class="list-title">訓練紀錄</span><span style="font-size:12px;color:var(--text3)">點一下看每組</span></div>${histHtml}</div>`;
