@@ -1128,7 +1128,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
         </div>
       </div>
 
-      <div class="list-card">
+      <div class="list-card" id="milestone-card">
         <div class="list-header">
           <span class="list-title">里程碑</span>
           <button class="btn sm primary" onclick="openMilestoneModal()">＋ 新增里程碑</button>
@@ -2536,6 +2536,9 @@ function renderPlan(){
     renderTrackTasks();
   }
   renderFitPanel();
+  // 健身戰線用訓練記錄追進度，不需要里程碑
+  const mc=document.getElementById('milestone-card');
+  if(mc)mc.style.display=isFitTrack(activeTrackId)?'none':'';
 }
 
 // 詳細規則的預設內容（track.rules欄位還沒被使用者存過東西時顯示這份，存過之後就顯示使用者自己編輯的版本）
