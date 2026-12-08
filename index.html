@@ -238,7 +238,7 @@ tr:hover td{background:var(--bg3)}
 .task-check.checked{background:var(--green);border-color:var(--green)}
 .task-check.checked::after{content:'';width:5px;height:9px;border:2px solid #000;border-top:none;border-left:none;transform:rotate(45deg);margin-top:-2px}
 .task-title-text{font-size:13px;font-weight:500;color:var(--text);line-height:1.4}
-.task-desc-text{font-size:12px;color:var(--text3);margin-top:2px;line-height:1.4}
+.task-desc-text{font-size:12px;color:var(--text3);margin-top:2px;line-height:1.4;white-space:pre-line}
 .task-meta{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap}
 .task-period-badge{font-size:10px;padding:1px 7px;border-radius:3px;font-weight:500}
 .period-morning{background:var(--amber-bg);color:var(--amber)}
@@ -783,7 +783,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
 
   <div class="nav" id="dashNav">
     <button class="nav-btn" id="nav-study" data-tab="study" onclick="switchTab('study', this)" style="display:none">📚 錯題筆記</button>
-    <button class="nav-btn active" id="nav-plan" data-tab="plan" onclick="switchTab('plan', this)">📅 讀書計畫</button>
+    <button class="nav-btn active" id="nav-plan" data-tab="plan" onclick="switchTab('plan', this)">📅 計畫</button>
     <button class="nav-btn" data-tab="digits" onclick="switchTab('digits', this)" style="display:none">🔢 數字記憶</button>
     <button class="nav-btn" data-tab="weak" onclick="switchTab('weak', this)">🎯 成績追蹤</button>
     <button class="nav-btn" data-tab="quiz" onclick="switchTab('quiz', this)">📝 刷題</button>
@@ -1060,7 +1060,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
           <div class="form-title" style="margin:0" id="track-goal-title">目標</div>
           <button class="btn sm" onclick="toggleTrackGoalEdit()">✎ 編輯目標</button>
         </div>
-        <div id="track-goal-view" style="font-size:13px;color:var(--text2);line-height:1.6"></div>
+        <div id="track-goal-view" style="font-size:13px;color:var(--text2);line-height:1.6;white-space:pre-line"></div>
         <div id="track-goal-edit" style="display:none">
           <div class="field" style="margin-bottom:10px">
             <textarea id="track-goal-input" style="height:60px" placeholder="這條戰線的終點目標是什麼？"></textarea>
