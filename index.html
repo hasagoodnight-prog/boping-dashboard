@@ -839,6 +839,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
     </div>
     <div style="display:flex;align-items:center;gap:12px">
       <div class="sync-status" id="sync-status">連線中...</div>
+      <button class="btn sm" onclick="dashRefresh()" title="從雲端重新讀取最新資料">↻</button>
       <button class="btn sm" onclick="doLogout()">登出</button>
     </div>
   </div>
@@ -1700,7 +1701,7 @@ window.dashEntryLevelOk=function(e){return window.dashStudyLevel()==='all'||e.ex
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, collection, addDoc, getDocs, deleteDoc, updateDoc, setDoc, doc, query, orderBy, arrayUnion, where }
+import { getFirestore, collection, addDoc as _fsAdd, getDocs, getDoc, deleteDoc as _fsDelete, updateDoc as _fsUpdate, setDoc as _fsSet, doc, query, orderBy, arrayUnion, where }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -1724,6 +1725,41 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+
+// ── 本機快取：省 Firestore 免費讀取額度 ──
+// 儀表板每次打開原本要整包讀約 7,000 筆（每天免費 5 萬次，開 7 次就用光）。
+// 現在讀過一次就存在這台裝置（IndexedDB），6 小時內重開直接用快取、不讀雲端；
+// 這台裝置自己寫入的資料會同步更新快取。別台裝置或自動流程新增的資料，最晚 6 小時後或按「↻」就會出現。
+const DC_TTL=6*3600*1000;
+const DC_COLS=['entries','tasks','progress','streak','sprints','tracks','milestones','quizScores','examProgress','bookQuestions'];
+let DC=null, dcSaveT=0;
+function dcIdb(){return new Promise((res,rej)=>{const r=indexedDB.open('boping-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function dcLoad(){try{const d=await dcIdb();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get('snap');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);});}catch(e){return null;}}
+function dcSave(){clearTimeout(dcSaveT);dcSaveT=setTimeout(async()=>{if(!DC)return;try{const d=await dcIdb();d.transaction('kv','readwrite').objectStore('kv').put(DC,'snap');}catch(e){}},600);}
+async function dcClear(){DC=null;try{const d=await dcIdb();d.transaction('kv','readwrite').objectStore('kv').delete('snap');}catch(e){}}
+const dcPlain=v=>v==null||typeof v!=='object'||(Array.isArray(v)?v.every(dcPlain):Object.getPrototypeOf(v)===Object.prototype&&Object.values(v).every(dcPlain));
+function dcPut(col,id,data){if(!DC||!DC.cols[col])return;DC.cols[col][id]=JSON.parse(JSON.stringify(data));dcSave();}
+function dcDel(col,id){if(!DC||!DC.cols[col])return;delete DC.cols[col][id];dcSave();}
+async function dcRefresh(ref){
+  const col=ref.parent&&ref.parent.id;
+  if(!DC||!DC.cols[col])return;
+  try{const snap=await getDoc(ref);if(snap.exists())dcPut(col,ref.id,snap.data());else dcDel(col,ref.id);}catch(e){DC.t=0;dcSave();}   // 讀不到就讓下次打開整包重讀
+}
+async function addDoc(col,data){const ref=await _fsAdd(col,data);if(dcPlain(data))dcPut(col.id,ref.id,data);else dcRefresh(ref);return ref;}
+async function setDoc(ref,data,opt){await _fsSet(ref,data,opt);if(!(opt&&opt.merge)&&dcPlain(data))dcPut(ref.parent.id,ref.id,data);else dcRefresh(ref);}
+async function updateDoc(ref,data){await _fsUpdate(ref,data);const c=DC&&DC.cols[ref.parent.id];
+  if(c&&c[ref.id]&&dcPlain(data)&&!Object.keys(data).some(k=>k.includes('.'))){Object.assign(c[ref.id],JSON.parse(JSON.stringify(data)));dcSave();}else dcRefresh(ref);}
+async function deleteDoc(ref){await _fsDelete(ref);dcDel(ref.parent.id,ref.id);}
+// 依原本的排序（Firestore orderBy 會排除沒有該欄位的文件）做出跟 getDocs 一樣形狀的結果
+const DC_ORDER={entries:['date',-1],tasks:['order',1],sprints:['ts',-1],tracks:['order',1],milestones:['order',1],quizScores:['ts',1]};
+function dcSnap(col){
+  const m=DC.cols[col]||{},o=DC_ORDER[col];
+  let docs=Object.entries(m).map(([id,d])=>({id,data:()=>d}));
+  if(o){docs=docs.filter(x=>x.data()[o[0]]!==undefined);docs.sort((a,b)=>{const x=a.data()[o[0]],y=b.data()[o[0]];return (x<y?-1:x>y?1:0)*o[1];});}
+  return {docs};
+}
+function dcAgeText(){if(!DC||!DC.t)return '';const m=Math.round((Date.now()-DC.t)/60000);return m<1?'剛更新':m<60?m+' 分鐘前更新':Math.floor(m/60)+' 小時前更新';}
+window.dashRefresh=function(){loadAll(true);};
 const auth = getAuth(app);
 await setPersistence(auth, browserLocalPersistence);
 
@@ -1741,6 +1777,7 @@ window.doLogin = async function(){
 };
 
 window.doLogout = async function(){
+  await dcClear();
   await signOut(auth);
 };
 
@@ -1805,14 +1842,19 @@ const defaultTasks=[
 
 function setSyncStatus(msg,ok){
   const el=document.getElementById('sync-status');
-  el.textContent=msg;
+  const age=ok===true&&typeof dcAgeText==='function'?dcAgeText():'';
+  el.textContent=msg+(age?'・'+age:'');
+  el.title=age?'資料存在這台裝置，6 小時內重開不會再讀雲端。按 ↻ 立刻從雲端重新讀取':'';
   el.className='sync-status'+(ok===true?' ok':ok===false?' err':'');
 }
 
-async function loadAll(){
+async function loadAll(force){
   try{
     setSyncStatus('同步中...');
-    const [eSnap,taskSnap,progSnap,streakSnap,sprintSnap,trackSnap,milestoneSnap,qsSnap,epSnap,bqSnap]=await Promise.all([
+    if(!force&&!DC){const c=await dcLoad();if(c&&c.cols&&Date.now()-c.t<DC_TTL)DC=c;}
+    if(force||(DC&&Date.now()-DC.t>=DC_TTL))DC=null;
+    const fromCache=!!DC;
+    const [eSnap,taskSnap,progSnap,streakSnap,sprintSnap,trackSnap,milestoneSnap,qsSnap,epSnap,bqSnap]=fromCache?DC_COLS.map(dcSnap):await Promise.all([
       getDocs(query(entriesCol,orderBy('date','desc'))),
       getDocs(query(tasksCol,orderBy('order','asc'))),
       getDocs(progressCol),
@@ -1824,6 +1866,12 @@ async function loadAll(){
       getDocs(examProgressCol),
       getDocs(bookQuestionsCol)
     ]);
+    if(!fromCache){
+      const snaps=[eSnap,taskSnap,progSnap,streakSnap,sprintSnap,trackSnap,milestoneSnap,qsSnap,epSnap,bqSnap];
+      DC={t:Date.now(),cols:{}};
+      DC_COLS.forEach((c,i)=>{DC.cols[c]={};snaps[i].docs.forEach(d=>{DC.cols[c][d.id]=d.data();});});
+      dcSave();
+    }
     entries=eSnap.docs.map(d=>({...d.data(),_id:d.id}));
     tasks=taskSnap.docs.map(d=>({...d.data(),_id:d.id}));
     sprints=sprintSnap.docs.map(d=>({...d.data(),_id:d.id}));
@@ -1877,7 +1925,7 @@ async function loadAll(){
         updateDoc(doc(db,'progress',d.id),{trackId:financeTrackId}).catch(()=>{});
       }
     }
-    activeTrackId=financeTrackId;
+    if(!activeTrackId||!tracks.some(t=>t._id===activeTrackId))activeTrackId=financeTrackId;
     setSyncStatus('已同步 ✓',true);
     renderEntries();updateStudyStats();renderPlan();renderCharts();startRecallSession();renderWeaknessDashboard();
     renderCalcReviewPanel();
