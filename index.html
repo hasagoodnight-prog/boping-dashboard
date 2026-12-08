@@ -3290,8 +3290,8 @@ function parseWorkout(desc){
 }
 function exMeta(n){
   const lower=/深蹲|硬舉|腿推|腿|臀/.test(n);
-  const kind=/農夫/.test(n)?'carry':/引體|伏地|雙槓/.test(n)?'bw':/槓鈴/.test(n)?(lower?'bbL':'bbU'):/啞鈴/.test(n)?'db':/機/.test(n)?'mach':'other';
-  const inc={bbU:2.5,bbL:5,db:2,mach:5,carry:2,bw:2.5,other:2.5}[kind];
+  const kind=/農夫/.test(n)?'carry':/引體|伏地|雙槓/.test(n)?'bw':/槓鈴/.test(n)?(lower?'bbL':'bbU'):/啞鈴/.test(n)?'db':/滑輪|繩索|拉力器/.test(n)?'cable':/機/.test(n)?'mach':'other';
+  const inc={bbU:2.5,bbL:5,db:2,mach:5,cable:2.5,carry:2,bw:2.5,other:2.5}[kind];
   const rest=/深蹲|臥推|硬舉/.test(n)?150:/引體|划船|肩推/.test(n)?105:75;
   return {kind,inc,rest};
 }
