@@ -1730,7 +1730,13 @@ const db = getFirestore(app);
 // 儀表板每次打開原本要整包讀約 7,000 筆（每天免費 5 萬次，開 7 次就用光）。
 // 現在讀過一次就存在這台裝置（IndexedDB），6 小時內重開直接用快取、不讀雲端；
 // 這台裝置自己寫入的資料會同步更新快取。別台裝置或自動流程新增的資料，最晚 6 小時後或按「↻」就會出現。
-const DC_TTL=6*3600*1000;
+// 2026-12-09 改成「增量同步」：錯題(entries)、題目進度(examProgress)、教材題(bookQuestions)三個大表約 6,700 筆，
+// 讀過就留在這台裝置，之後每次打開只抓「上次之後有改過」的幾筆（每筆存檔時會帶 _m 修改時間），
+// 刪除會在 _deleted 留一筆紀錄讓別台裝置也刪掉；小表（任務、進度…約 260 筆）每次都完整重讀。
+// 整包重讀：7 天一次、或按「↻」。打開一次約讀 300 筆，原本是 7,000 筆。
+const DC_TTL=7*24*3600*1000;
+const DC_BIG=['entries','examProgress','bookQuestions'];
+const DC_SKEW=10*60*1000;   // 各裝置時鐘可能差一點，往前多抓 10 分鐘
 const DC_COLS=['entries','tasks','progress','streak','sprints','tracks','milestones','quizScores','examProgress','bookQuestions'];
 let DC=null, dcSaveT=0;
 function dcIdb(){return new Promise((res,rej)=>{const r=indexedDB.open('boping-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
@@ -1745,11 +1751,16 @@ async function dcRefresh(ref){
   if(!DC||!DC.cols[col])return;
   try{const snap=await getDoc(ref);if(snap.exists())dcPut(col,ref.id,snap.data());else dcDel(col,ref.id);}catch(e){DC.t=0;dcSave();}   // 讀不到就讓下次打開整包重讀
 }
-async function addDoc(col,data){const ref=await _fsAdd(col,data);if(dcPlain(data))dcPut(col.id,ref.id,data);else dcRefresh(ref);return ref;}
-async function setDoc(ref,data,opt){await _fsSet(ref,data,opt);if(!(opt&&opt.merge)&&dcPlain(data))dcPut(ref.parent.id,ref.id,data);else dcRefresh(ref);}
-async function updateDoc(ref,data){await _fsUpdate(ref,data);const c=DC&&DC.cols[ref.parent.id];
+const dcStamp=(col,data)=>DC_BIG.includes(col)&&data&&typeof data==='object'?{...data,_m:Date.now()}:data;
+async function addDoc(col,data){data=dcStamp(col.id,data);const ref=await _fsAdd(col,data);if(dcPlain(data))dcPut(col.id,ref.id,data);else dcRefresh(ref);return ref;}
+async function setDoc(ref,data,opt){data=dcStamp(ref.parent.id,data);await _fsSet(ref,data,opt);if(!(opt&&opt.merge)&&dcPlain(data))dcPut(ref.parent.id,ref.id,data);else dcRefresh(ref);}
+async function updateDoc(ref,data){data=dcStamp(ref.parent.id,data);await _fsUpdate(ref,data);const c=DC&&DC.cols[ref.parent.id];
   if(c&&c[ref.id]&&dcPlain(data)&&!Object.keys(data).some(k=>k.includes('.'))){Object.assign(c[ref.id],JSON.parse(JSON.stringify(data)));dcSave();}else dcRefresh(ref);}
-async function deleteDoc(ref){await _fsDelete(ref);dcDel(ref.parent.id,ref.id);}
+async function deleteDoc(ref){
+  await _fsDelete(ref);dcDel(ref.parent.id,ref.id);
+  const col=ref.parent.id;
+  if(DC_BIG.includes(col)){try{await _fsSet(doc(db,'_deleted',col+'__'+ref.id),{col,id:ref.id,_m:Date.now()});}catch(e){}}   // 讓別台裝置知道要刪
+}
 // 依原本的排序（Firestore orderBy 會排除沒有該欄位的文件）做出跟 getDocs 一樣形狀的結果
 const DC_ORDER={entries:['date',-1],tasks:['order',1],sprints:['ts',-1],tracks:['order',1],milestones:['order',1],quizScores:['ts',1]};
 function dcSnap(col){
@@ -1758,7 +1769,7 @@ function dcSnap(col){
   if(o){docs=docs.filter(x=>x.data()[o[0]]!==undefined);docs.sort((a,b)=>{const x=a.data()[o[0]],y=b.data()[o[0]];return (x<y?-1:x>y?1:0)*o[1];});}
   return {docs};
 }
-function dcAgeText(){if(!DC||!DC.t)return '';const m=Math.round((Date.now()-DC.t)/60000);return m<1?'剛更新':m<60?m+' 分鐘前更新':Math.floor(m/60)+' 小時前更新';}
+function dcAgeText(){const t=DC&&(DC.s||DC.t);if(!t)return '';const m=Math.round((Date.now()-t)/60000);return m<1?'剛更新':m<60?m+' 分鐘前更新':Math.floor(m/60)+' 小時前更新';}
 window.dashRefresh=function(){loadAll(true);};
 const auth = getAuth(app);
 await setPersistence(auth, browserLocalPersistence);
@@ -1851,27 +1862,39 @@ function setSyncStatus(msg,ok){
 async function loadAll(force){
   try{
     setSyncStatus('同步中...');
-    if(!force&&!DC){const c=await dcLoad();if(c&&c.cols&&Date.now()-c.t<DC_TTL)DC=c;}
-    if(force||(DC&&Date.now()-DC.t>=DC_TTL))DC=null;
-    const fromCache=!!DC;
-    const [eSnap,taskSnap,progSnap,streakSnap,sprintSnap,trackSnap,milestoneSnap,qsSnap,epSnap,bqSnap]=fromCache?DC_COLS.map(dcSnap):await Promise.all([
-      getDocs(query(entriesCol,orderBy('date','desc'))),
+    if(!force&&!DC){const c=await dcLoad();if(c&&c.cols)DC=c;}
+    // 舊版快取沒有 s（上次增量同步時間），或超過 7 天、或按了 ↻ → 大表整包重讀
+    const full=force||!DC||!DC.s||Date.now()-DC.t>=DC_TTL;
+    const started=Date.now();
+    // 小表每次都完整讀（約 260 筆），保證任務、進度永遠是最新的
+    const [taskSnap,progSnap,streakSnap,sprintSnap,trackSnap,milestoneSnap,qsSnap]=await Promise.all([
       getDocs(query(tasksCol,orderBy('order','asc'))),
       getDocs(progressCol),
       getDocs(streakCol),
       getDocs(query(sprintsCol,orderBy('ts','desc'))),
       getDocs(query(tracksCol,orderBy('order','asc'))),
       getDocs(query(milestonesCol,orderBy('order','asc'))),
-      getDocs(query(quizScoresCol,orderBy('ts','asc'))),
-      getDocs(examProgressCol),
-      getDocs(bookQuestionsCol)
+      getDocs(query(quizScoresCol,orderBy('ts','asc')))
     ]);
-    if(!fromCache){
-      const snaps=[eSnap,taskSnap,progSnap,streakSnap,sprintSnap,trackSnap,milestoneSnap,qsSnap,epSnap,bqSnap];
-      DC={t:Date.now(),cols:{}};
-      DC_COLS.forEach((c,i)=>{DC.cols[c]={};snaps[i].docs.forEach(d=>{DC.cols[c][d.id]=d.data();});});
-      dcSave();
+    const bigCol={entries:entriesCol,examProgress:examProgressCol,bookQuestions:bookQuestionsCol};
+    if(full){
+      const snaps=await Promise.all(DC_BIG.map(c=>getDocs(bigCol[c])));
+      DC={t:started,s:started,cols:{}};
+      DC_BIG.forEach((c,i)=>{DC.cols[c]={};snaps[i].docs.forEach(d=>{DC.cols[c][d.id]=d.data();});});
+    }else{
+      const since=DC.s-DC_SKEW;
+      const [chg,del]=await Promise.all([
+        Promise.all(DC_BIG.map(c=>getDocs(query(bigCol[c],where('_m','>',since))))),
+        getDocs(query(collection(db,'_deleted'),where('_m','>',since))).catch(()=>({docs:[]}))
+      ]);
+      DC_BIG.forEach((c,i)=>{DC.cols[c]=DC.cols[c]||{};chg[i].docs.forEach(d=>{DC.cols[c][d.id]=d.data();});});
+      del.docs.forEach(d=>{const x=d.data();if(x&&DC.cols[x.col])delete DC.cols[x.col][x.id];});
+      DC.s=started;
     }
+    // 小表也放進快取，讓這台裝置寫入時的快取更新照舊運作
+    [['tasks',taskSnap],['progress',progSnap],['streak',streakSnap],['sprints',sprintSnap],['tracks',trackSnap],['milestones',milestoneSnap],['quizScores',qsSnap]].forEach(([c,sn])=>{DC.cols[c]={};sn.docs.forEach(d=>{DC.cols[c][d.id]=d.data();});});
+    dcSave();
+    const [eSnap,epSnap,bqSnap]=DC_BIG.map(dcSnap);
     entries=eSnap.docs.map(d=>({...d.data(),_id:d.id}));
     tasks=taskSnap.docs.map(d=>({...d.data(),_id:d.id}));
     sprints=sprintSnap.docs.map(d=>({...d.data(),_id:d.id}));
