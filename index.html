@@ -1307,7 +1307,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
     <div class="dg-note" id="dgLowConfNote"></div>
   </div>
 
-  <!-- 讀書歷程 TAB（2026-12-11）：從 11/14 開始到今天，計畫 vs 實際、每天有沒有讀、分數趨勢、最弱科目 -->
+  <!-- 讀書歷程 TAB（2026-12-11）：從 11/14 開始到今天，計畫 vs 實際、讀書日曆、分數趨勢、最弱科目 -->
   <div class="tab" id="tab-hist">
   <div id="hist-kpis"><div class="loading">載入中...</div></div>
   <div class="hs-pager" role="tablist" aria-label="歷程頁面">
@@ -5310,7 +5310,7 @@ window.renderHistory=function(){
   const monthDays=days.filter(d=>d.slice(0,7)===today.slice(0,7)),monthActive=monthDays.filter(d=>hsLevel(M.act[d])).length;
   const wkRow=(lab,a,b,u)=>`<tr><td>${lab}</td><td>${a}${u}</td><td>${b}${u}</td><td class="${a>b?'up':a<b?'dn':''}">${a===b?'—':(a>b?'+':'')+(a-b)}</td></tr>`;
   document.getElementById('hist-day').innerHTML=`<div class="form-card">
-      <div class="hs-h"><b>每天有沒有讀</b><span>顏色越深做越多・點一天看細節</span></div>
+      <div class="hs-h"><b>讀書日曆</b><span>顏色越深做越多・點一天看細節</span></div>
       <div class="hs-daygrid">
         <div><div class="hs-cal" id="hs-cal">${cal}</div></div>
         <div>
