@@ -883,6 +883,9 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
 .st-note{font-size:11.5px;color:var(--text3);margin-top:6px}
 .st-lvnote{font-size:12.5px;color:var(--text2);background:var(--blue-bg);border-radius:var(--radius-sm);padding:7px 12px;margin-bottom:12px}
 .st-lvnote a{color:var(--blue);font-weight:600;text-decoration:none}
+.qs-seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg3)}
+.qs-seg button{border:0;background:transparent;color:var(--text3);font-size:12.5px;padding:5px 12px;cursor:pointer;font-family:inherit}
+.qs-seg button.on{background:var(--accent,#2563eb);color:#fff;font-weight:600}
 </style>
 </head>
 <body>
@@ -1326,9 +1329,10 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
     <div class="list-card">
       <div class="list-header">
         <span class="list-title">🎲 隨機測驗成績曲線（外部刷題App）</span>
-        <label style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text3);font-weight:400">
-          <input type="checkbox" id="qsShowTrend" checked onchange="qsToggleTrend()"> 顯示趨勢線（同日多筆會平滑）
-        </label>
+        <div class="qs-seg" role="group" aria-label="曲線顯示方式">
+          <button type="button" data-qsmode="raw" onclick="qsSetMode('raw')">原始</button>
+          <button type="button" data-qsmode="avg" onclick="qsSetMode('avg')">平均</button>
+        </div>
         <button class="btn sm primary" onclick="toggleQuizScoreForm()">+ 新增成績</button>
       </div>
       <div id="qs-form-wrap" style="display:none;padding:14px 16px 0">
@@ -4450,10 +4454,14 @@ function renderQuizScoreChart(sorted){
     if(seriesGroups.length===1){
       areaD=`${pathD} L${xOfSlot(pts[pts.length-1]._slot).toFixed(1)},${(padT+innerH).toFixed(1)} L${xOfSlot(pts[0]._slot).toFixed(1)},${(padT+innerH).toFixed(1)} Z`;
     }
-    if(showTrend&&pts.length>=3){
-      const trendScores=movingAverage(pts.map(s=>s.score));
+    // 原始／平均二選一顯示（2026-12-11 使用者要求不要疊在一起）。
+    // 平均模式：每個點換成「近5次移動平均」，滑鼠提示也顯示平均值。
+    const trendScores=movingAverage(pts.map(s=>s.score));
+    pts.forEach((s,i)=>{s._avg=Math.round(trendScores[i]);});
+    if(showTrend){
       const trendD=pts.map((s,i)=>`${i===0?'M':'L'}${xOfSlot(s._slot).toFixed(1)},${yAt(trendScores[i]).toFixed(1)}`).join(' ');
-      trendSvg+=`<path d="${trendD}" fill="none" stroke="${g.color}" stroke-width="2.6" opacity="0.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const dashT=g.dashed?' stroke-dasharray="5 3"':'';
+      trendSvg+=`<path d="${trendD}" fill="none" stroke="${g.color}" stroke-width="2.4"${dashT} stroke-linecap="round" stroke-linejoin="round"/>`;
     }
     const dots=pts.map(s=>{
       const x=xOfSlot(s._slot).toFixed(1),y=yAt(s.score).toFixed(1);
@@ -4461,7 +4469,7 @@ function renderQuizScoreChart(sorted){
       return`<circle cx="${x}" cy="${y}" r="6" fill="transparent"><title>${title}</title></circle>`;
     }).join('');
     const dashAttr=g.dashed?' stroke-dasharray="5 3"':'';
-    seriesSvg+=`${areaD?`<path d="${areaD}" fill="${g.bg}" stroke="none"/>`:''}<path d="${pathD}" fill="none" stroke="${g.color}" stroke-width="2"${dashAttr}/>${dots}`;
+    seriesSvg+=showTrend?dots:`${areaD?`<path d="${areaD}" fill="${g.bg}" stroke="none"/>`:''}<path d="${pathD}" fill="none" stroke="${g.color}" stroke-width="2"${dashAttr}/>${dots}`;
     legendItems+=`<div class="legend-item" style="flex:none"><div class="legend-dot" style="background:${g.color}"></div><span>${escapeHTML(g.label)}</span><span class="legend-count">平均 ${avg.toFixed(0)}%</span></div>`;
   });
 
@@ -4525,11 +4533,18 @@ window.addEventListener('resize',()=>{
 });
 window._qsPinch=null;
 
-window._qsShowTrend=window._qsShowTrend!==undefined?window._qsShowTrend:true;
-window.qsToggleTrend=function(){
-  window._qsShowTrend=document.getElementById('qsShowTrend').checked;
+try{window._qsShowTrend=localStorage.getItem('qs-mode')==='avg';}catch(e){window._qsShowTrend=false;}
+window.qsSyncModeBtns=function(){
+  document.querySelectorAll('.qs-seg button').forEach(b=>b.classList.toggle('on',(b.dataset.qsmode==='avg')===!!window._qsShowTrend));
+};
+window.qsSetMode=function(m){
+  window._qsShowTrend=m==='avg';
+  try{localStorage.setItem('qs-mode',m);}catch(e){}
+  qsSyncModeBtns();
   if(window._qsLastSorted)renderQuizScoreChart(window._qsLastSorted);
 };
+document.addEventListener('DOMContentLoaded',()=>qsSyncModeBtns());
+qsSyncModeBtns();
 
 window.qsResetZoom=function(){
   window._qsZoom=null;
@@ -4661,9 +4676,10 @@ window.qsChartHover=function(evt){
   seriesGroups.forEach(g=>{
     const p=g.points.find(pp=>pp._slot===slot);
     if(!p)return;
-    const y=st.yAt(p.score).toFixed(1);
+    const v=window._qsShowTrend&&p._avg!=null?p._avg:p.score;
+    const y=st.yAt(v).toFixed(1);
     dotsHtml+=`<circle cx="${snapX}" cy="${y}" r="3.5" fill="${g.color}" stroke="var(--bg2)" stroke-width="1.2"/>`;
-    tipRows.push({label:g.label,color:g.color,score:p.score,date:p.date});
+    tipRows.push({label:g.label,color:g.color,score:v,date:p.date});
   });
   document.getElementById('qs-ch-dots').innerHTML=dotsHtml;
 
@@ -4681,7 +4697,7 @@ window.qsChartHover=function(evt){
     tiptext.innerHTML=tipRows.map((r,i)=>{
       const ty=tipY+16+i*rowH;
       return`<circle cx="${(tipX+8).toFixed(1)}" cy="${(ty-3).toFixed(1)}" r="3" fill="${r.color}"/>
-        <text x="${(tipX+15).toFixed(1)}" y="${ty.toFixed(1)}" font-size="9" fill="var(--text)">${escapeHTML(r.label)} ${r.score}%（${escapeHTML(r.date)}）</text>`;
+        <text x="${(tipX+15).toFixed(1)}" y="${ty.toFixed(1)}" font-size="9" fill="var(--text)">${escapeHTML(r.label)} ${window._qsShowTrend?'平均 ':''}${r.score}%（${escapeHTML(r.date)}）</text>`;
     }).join('');
   }
 };
