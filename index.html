@@ -603,6 +603,45 @@ tr:hover td{background:var(--bg3)}
 .aep-day{position:relative;transition:transform .2s,opacity .2s}
 .aep-day.today{opacity:1;transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.12);outline:2px solid var(--blue);outline-offset:-2px}
 .aep-day.today.app{outline-color:var(--amber)}
+/* ===== 讀書歷程 ===== */
+.hs-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+@media(max-width:560px){.hs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hs-kpi{background:var(--bg2);border-radius:var(--radius);box-shadow:var(--card-shadow);padding:10px 12px;min-width:0}
+.hs-kpi span{display:block;font-size:11px;color:var(--text3)}
+.hs-kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums;margin-top:2px}
+.hs-kpi small{font-size:11px;color:var(--text3)}
+.hs-kpi b.ahead{color:var(--green)}.hs-kpi b.behind{color:var(--red)}
+.hs-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.hs-h b{font-size:15px}.hs-h span{font-size:12px;color:var(--text3)}
+.hs-lead{font-size:13px;color:var(--text2);margin:0 0 10px;line-height:1.6}
+.hs-lead b{color:var(--text)}
+.hs-svg{display:block;width:100%;max-width:720px;height:auto;overflow:visible}
+.hs-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--text2);margin-top:6px}
+.hs-legend i{display:inline-block;width:14px;height:0;border-top:2.5px solid;margin-right:6px;vertical-align:3px}
+.hs-legend i.dash{border-top-style:dashed}
+.hs-subj{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px;margin-top:8px}
+.hs-bar{position:relative;height:10px;background:var(--bg3);border-radius:5px}
+.hs-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--blue)}
+.hs-bar b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--text);border-radius:1px}
+.hs-subj .v{font-variant-numeric:tabular-nums;color:var(--text2);white-space:nowrap}
+.hs-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:420px}
+.hs-cal .wd{font-size:11px;color:var(--text3);text-align:center}
+.hs-day{aspect-ratio:1;border:0;border-radius:5px;background:var(--bg3);font-size:11px;color:var(--text3);cursor:pointer;padding:0;position:relative;font-variant-numeric:tabular-nums}
+.hs-day.l1{background:rgba(22,163,74,.25);color:var(--text2)}.hs-day.l2{background:rgba(22,163,74,.5);color:#fff}.hs-day.l3{background:rgba(22,163,74,.75);color:#fff}.hs-day.l4{background:var(--green);color:#fff}
+.hs-day.today{outline:2px solid var(--blue);outline-offset:-2px}
+.hs-day.sel{outline:2px solid var(--text);outline-offset:-2px}
+.hs-day.fut{opacity:.35;cursor:default}
+.hs-detail{margin-top:10px;font-size:13px;color:var(--text2);background:var(--bg3);border-radius:var(--radius-sm);padding:8px 10px;line-height:1.7}
+.hs-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.hs-tbl th{font-size:11px;color:var(--text3);font-weight:500;text-align:right;padding:4px 6px;border-bottom:1px solid var(--border)}
+.hs-tbl th:first-child,.hs-tbl td:first-child{text-align:left}
+.hs-tbl td{padding:7px 6px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums}
+.hs-tbl tr.weak td{background:var(--red-bg)}
+.hs-tbl tr.weak td:first-child{font-weight:600;color:var(--red)}
+.hs-up{color:var(--green)}.hs-dn{color:var(--red)}
+.hs-note{font-size:11.5px;color:var(--text3);margin-top:8px;line-height:1.6}
+.hs-sec-h{font-size:16px;font-weight:700;margin:22px 2px 10px}
+
 /* ===== 健身記錄 ===== */
 .fit-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .fit-head b{font-size:15px}
@@ -848,7 +887,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
     <button class="nav-btn" id="nav-study" data-tab="study" onclick="switchTab('study', this)" style="display:none">📚 錯題筆記</button>
     <button class="nav-btn active" id="nav-plan" data-tab="plan" onclick="switchTab('plan', this)">📅 計畫</button>
     <button class="nav-btn" data-tab="digits" onclick="switchTab('digits', this)" style="display:none">🔢 數字記憶</button>
-    <button class="nav-btn" data-tab="weak" onclick="switchTab('weak', this)">🎯 成績追蹤</button>
+    <button class="nav-btn" data-tab="hist" onclick="switchTab('hist', this)">📈 歷程</button>
     <button class="nav-btn" data-tab="quiz" onclick="switchTab('quiz', this)">📝 刷題</button>
     <button class="nav-btn" data-tab="calc" onclick="switchTab('calc', this)">🧮 計算題</button>
   </div>
@@ -1244,8 +1283,12 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
     <div class="dg-note" id="dgLowConfNote"></div>
   </div>
 
+  <!-- 讀書歷程 TAB（2026-12-11）：從 11/14 開始到今天，計畫 vs 實際、每天有沒有讀、分數趨勢、最弱科目 -->
+  <div class="tab" id="tab-hist"><div id="hist-root"><div class="loading">載入中...</div></div>
+  <!-- 成績追蹤（原本獨立分頁，2026-12-11 併進歷程）-->
+  <div class="hs-sec-h">分數有沒有進步</div>
   <!-- WEAKNESS TAB -->
-  <div class="tab" id="tab-weak">
+  <div id="tab-weak">
     <div class="list-card">
       <div class="list-header">
         <span class="list-title">🎲 隨機測驗成績曲線（外部刷題App）</span>
@@ -1310,6 +1353,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
       </div>
       <div style="padding:16px 16px 4px" id="qs-sum-chart-wrap"></div>
     </div>
+    <div id="hist-root2"></div>
     <div class="list-card">
       <div class="list-header">
         <span class="list-title">常錯題目統計與分類（來自刷題測驗＋複習的答題紀錄）</span>
@@ -1320,6 +1364,9 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
 
   <!-- 🧮 計算題 TAB（2026-11-16 新增）：高業刷題App計算題 68 題的分析＋練習。資料是靜態快照，從計算題報告抽出；
        練習紀錄存 localStorage（key: calc-tab-progress-v1），CSS 用 #tab-calc／ca- 前綴，JS 包在自己的 IIFE（ca 開頭），不跟其他分頁互相污染 -->
+  </div>
+
+
   <div class="tab" id="tab-calc">
     <div class="ca-head">
       <div><div class="ca-title">高業計算題</div><div class="ca-sub" id="caSub"></div></div>
@@ -3850,7 +3897,7 @@ window.bumpProgress=function(key,delta){
 async function saveProgressQuick(pd,trackId){
   const total=(pd.inv||0)+(pd.fin||0)+(pd.law||0);
   const log=[...(pd.progressLog||[])];
-  const entry={date:todayStr(),total,ts:Date.now()};
+  const entry={date:todayStr(),total,ts:Date.now(),v:progSnapshot(pd)};
   if(log.length&&log[log.length-1].date===entry.date)log[log.length-1]=entry;else log.push(entry);
   pd.progressLog=log.slice(-60);
   const data={inv:pd.inv||0,fin:pd.fin||0,law:pd.law||0,ql:pd.ql||0,qf:pd.qf||0,
@@ -3946,7 +3993,7 @@ window.saveProgress=async function(){
     id:c.id,label:c.label.trim(),max:Math.max(1,c.max||1),current:Math.min(Math.max(1,c.max||1),Math.max(0,c.current||0))
   }));
   const examDate=document.getElementById('pe-examdate').value||'';
-  const progressLog=[...(progressData.progressLog||[]),{date:todayStr(),total:values.inv+values.fin+values.law,ts:Date.now()}].slice(-60);
+  const progressLog=[...(progressData.progressLog||[]),{date:todayStr(),total:values.inv+values.fin+values.law,ts:Date.now(),v:progSnapshot({...progressData,...values,customItems})}].slice(-60);
   const data={...values,labels,maxes,customItems,examDate,progressLog,trackId:activeTrackId,ts:Date.now()};
   try{
     setSyncStatus('儲存中...');
@@ -5103,14 +5150,140 @@ function todayStr(){
   return d.toISOString().split('T')[0];
 }
 
+/* ===== 讀書歷程 ===== */
+const HIST_START='2026-11-14';
+const HS_SUBJ=[['fin','財務分析','var(--amber)','fin'],['invest','投資學','var(--teal)','inv'],['law','法規與實務','var(--blue)','law']];   // [科目代號, 名稱, 顏色, 章節進度的 key]
+let hsSel=null;
+function progSnapshot(pd){
+  const v={inv:pd.inv||0,fin:pd.fin||0,law:pd.law||0,ql:pd.ql||0,qf:pd.qf||0};
+  (pd.customItems||[]).forEach(c=>{v['c_'+c.id]=c.current||0;});
+  return v;
+}
+function hsDate(ms){const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function hsDays(from,to){const out=[];const d=new Date(from+'T00:00:00'),e=new Date(to+'T00:00:00');while(d<=e){out.push(hsDate(d.getTime()));d.setDate(d.getDate()+1);}return out;}
+const hsShort=d=>(+d.slice(5,7))+'/'+(+d.slice(8,10));
+function hsTrack(){const t=tracks.find(x=>isAdvancedExamTrack(x._id))||tracks.find(x=>x._id===financeTrackId);return t?t._id:financeTrackId;}
+function hsModel(){
+  const today=todayStr(),tid=hsTrack(),pd=progressByTrack[tid]||progressData||{},mx=pd.maxes||{};
+  const max={inv:mx.inv??6,fin:mx.fin??8,law:mx.law??11};
+  const cur={inv:pd.inv||0,fin:pd.fin||0,law:pd.law||0};
+  const ch=tasks.filter(t=>(t.trackId||financeTrackId)===tid&&t.frequency==='onetime'&&/^(inv|fin|law)$/.test(t.progressKey||'')&&+t.progressAmount>0);
+  const base={inv:0,fin:0,law:0},done={inv:0,fin:0,law:0};
+  ch.forEach(t=>{if(t.doneDate)done[t.progressKey]+=+t.progressAmount;});
+  Object.keys(base).forEach(k=>{base[k]=Math.max(0,cur[k]-done[k]);});
+  const plannedK=(k,d)=>Math.min(max[k],base[k]+ch.filter(t=>t.progressKey===k&&t.dueDate&&t.dueDate<=d).reduce((s,t)=>s+(+t.progressAmount),0));
+  const planned=d=>plannedK('inv',d)+plannedK('fin',d)+plannedK('law',d);
+  const planEnd=ch.reduce((m,t)=>t.dueDate&&t.dueDate>m?t.dueDate:m,today);
+  // 實際：優先用每天的進度紀錄，沒有紀錄的日子沿用前一天；紀錄之前用任務打勾日期推回去
+  const log=(pd.progressLog||[]).filter(x=>x&&x.date).slice().sort((a,b)=>a.date<b.date?-1:1);
+  const fromTasks=d=>base.inv+base.fin+base.law+ch.filter(t=>t.doneDate&&t.doneDate<=d).reduce((s,t)=>s+(+t.progressAmount),0);
+  const actual=d=>{let v=null;for(const x of log){if(x.date<=d)v=x.total;else break;}return v==null?fromTasks(d):v;};
+  // 每天做了什麼
+  const act={};const A=d=>act[d]||(act[d]={ch:0,chT:[],m:0,q:0,qs:[],a:0});
+  ch.forEach(t=>{if(t.doneDate&&t.doneDate>=HIST_START){A(t.doneDate).ch+=+t.progressAmount;A(t.doneDate).chT.push(t.title||'');}});
+  entries.forEach(e=>{if(e.date&&e.date>=HIST_START&&e.examLevel!=='basic')A(e.date).m++;});
+  const qsAll=quizScores.filter(q=>q.date&&q.date>=HIST_START&&(!q.examLevel||q.examLevel==='advanced'));
+  qsAll.forEach(q=>{A(q.date).q++;A(q.date).qs.push(q);});
+  examProgress.forEach(p=>{if(p.lastAnsweredAt){const d=hsDate(p.lastAnsweredAt);if(d>=HIST_START)A(d).a++;}});
+  return {today,tid,pd,max,cur,ch,planned,plannedK,planEnd,actual,act,qsAll,examDate:pd.examDate||''};
+}
+function hsLevel(x){if(!x)return 0;const s=x.ch*20+x.q*10+x.m+x.a;return s>=60?4:s>=30?3:s>=10?2:1;}
+function hsPlanChart(M){
+  const days=hsDays(HIST_START,M.planEnd>M.today?M.planEnd:M.today),n=days.length,W=600,H=210,L=34,R=12,T=10,B=26;
+  const maxY=M.max.inv+M.max.fin+M.max.law;
+  const X=i=>L+(W-L-R)*(n<2?0:i/(n-1)),Y=v=>T+(H-T-B)*(1-v/maxY);
+  const pl=days.map((d,i)=>X(i).toFixed(1)+','+Y(M.planned(d)).toFixed(1)).join(' ');
+  const ti=days.indexOf(M.today);
+  const ac=days.slice(0,ti+1).map((d,i)=>X(i).toFixed(1)+','+Y(M.actual(d)).toFixed(1)).join(' ');
+  let g='';
+  for(let v=0;v<=maxY;v+=Math.max(5,Math.ceil(maxY/4/5)*5)){g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--text3)">${v}</text>`;}
+  g+=`<line x1="${L}" x2="${W-R}" y1="${Y(maxY)}" y2="${Y(maxY)}" stroke="var(--border2)"/>`;
+  let lastT=-99;const ticks=days.map((d,i)=>[d,i]).filter(([d,i])=>i===0||i===n-1||d.slice(8)==='01'||d.slice(8)==='15').filter(([d,i])=>{if(i!==n-1&&i-lastT<n*0.1)return false;if(i===n-1&&i-lastT<n*0.1)return true;lastT=i;return true;});
+  ticks.forEach(([d,i])=>{g+=`<text x="${X(i)}" y="${H-8}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}" font-size="11" fill="var(--text3)">${hsShort(d)}</text>`;});
+  if(ti>=0)g+=`<line x1="${X(ti)}" x2="${X(ti)}" y1="${T}" y2="${H-B}" stroke="var(--blue)" stroke-dasharray="2 3"/><text x="${X(ti)}" y="${T+2}" text-anchor="${ti>n*0.8?'end':'start'}" dx="${ti>n*0.8?-4:4}" font-size="11" fill="var(--blue)">今天</text>`;
+  const last=ti>=0?`<circle cx="${X(ti)}" cy="${Y(M.actual(M.today))}" r="4" fill="var(--blue)" stroke="var(--bg2)" stroke-width="2"/>`:'';
+  return `<svg class="hs-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="計畫與實際的教材章節進度">${g}
+    <polyline points="${pl}" fill="none" stroke="var(--text3)" stroke-width="2" stroke-dasharray="5 4"/>
+    <polyline points="${ac}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round"/>${last}</svg>
+    <div class="hs-legend"><span><i class="dash" style="border-color:var(--text3)"></i>計畫（任務卡的預定日）</span><span><i style="border-color:var(--blue)"></i>實際讀完的章節</span><span>滿分 ${maxY} 章</span></div>`;
+}
+window.renderHistory=function(){
+  const root=document.getElementById('hist-root');if(!root)return;
+  if(!tracks.length){root.innerHTML='<div class="loading">載入中...</div>';return;}
+  const M=hsModel(),today=M.today;
+  const dayNo=Math.round((new Date(today+'T00:00:00')-new Date(HIST_START+'T00:00:00'))/864e5)+1;
+  const days=hsDays(HIST_START,today),active=days.filter(d=>hsLevel(M.act[d])>0).length;
+  const left=M.examDate?Math.round((new Date(M.examDate+'T00:00:00')-new Date(today+'T00:00:00'))/864e5):null;
+  const diff=M.actual(today)-M.planned(today);
+  // 本週 vs 上週（週一開始）
+  const wd=(new Date(today+'T00:00:00').getDay()+6)%7;
+  const sum=(from,n)=>{const r={d:0,ch:0,m:0,q:0,a:0};hsDays(from,hsDate(new Date(from+'T00:00:00').getTime()+(n-1)*864e5)).forEach(d=>{const x=M.act[d];if(!x||d>today)return;if(hsLevel(x))r.d++;r.ch+=x.ch;r.m+=x.m;r.q+=x.q;r.a+=x.a;});return r;};
+  const mon=hsDate(new Date(today+'T00:00:00').getTime()-wd*864e5),lastMon=hsDate(new Date(mon+'T00:00:00').getTime()-7*864e5);
+  const tw=sum(mon,wd+1),lw=sum(lastMon,7);
+  const cmp=(a,b,u)=>`<b>${a}</b>${u}<small>（上週 ${b}）</small>`;
+  // 科目
+  const subj=HS_SUBJ.map(([k,nm,c,pk])=>{
+    const sc=M.qsAll.filter(q=>q.subject===k&&q.score!=null).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0)).map(q=>+q.score);
+    const avg=a=>a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):null;
+    const recent=avg(sc.slice(-5)),first=avg(sc.slice(0,5));
+    const mis=entries.filter(e=>e.subject===k&&e.date&&e.date>=HIST_START&&e.examLevel!=='basic').length;
+    return {k,nm,c,pk,recent,first,n:sc.length,mis,cur:M.cur[pk],max:M.max[pk],plan:M.plannedK(pk,today)};
+  });
+  const withScore=subj.filter(s=>s.recent!=null);
+  const weak=(withScore.length?withScore.sort((a,b)=>a.recent-b.recent||b.mis-a.mis)[0]:subj.slice().sort((a,b)=>b.mis-a.mis)[0])||null;
+  // 月曆：週一開頭
+  const off=(new Date(HIST_START+'T00:00:00').getDay()+6)%7;
+  const calEnd=M.examDate&&M.examDate>today?(hsDays(today,M.examDate).length>35?hsDate(new Date(today+'T00:00:00').getTime()+20*864e5):M.examDate):today;
+  const calDays=hsDays(HIST_START,calEnd);
+  let cal=['一','二','三','四','五','六','日'].map(w=>`<div class="wd">${w}</div>`).join('')+'<div></div>'.repeat(off);
+  cal+=calDays.map(d=>{const fut=d>today,lv=fut?0:hsLevel(M.act[d]);return `<button type="button" class="hs-day${lv?' l'+lv:''}${d===today?' today':''}${d===hsSel?' sel':''}${fut?' fut':''}" ${fut?'disabled':''} data-hsday="${d}" aria-label="${hsShort(d)}">${+d.slice(8)}</button>`;}).join('');
+  const sel=hsSel&&M.act[hsSel];
+  const detail=hsSel?`<div class="hs-detail"><b>${hsShort(hsSel)}</b>　${sel?[sel.ch?`讀完 ${sel.ch} 章（${sel.chT.map(t=>escapeHTML(t.replace(/^新教材｜/,''))).join('、')}）`:'',sel.a?`作答 ${sel.a} 題`:'',sel.m?`新增錯題 ${sel.m} 題`:'',sel.q?`測驗 ${sel.qs.map(q=>`${(HS_SUBJ.find(s=>s[0]===q.subject)||[0,q.subject])[1]} ${escapeHTML(String(q.score))} 分`).join('、')}`:''].filter(Boolean).join('・'):'這天沒有紀錄'}</div>`:'';
+  root.innerHTML=`
+    <div class="hs-kpis">
+      <div class="hs-kpi"><span>讀書第</span><b>${dayNo} 天</b><small>從 11/14 開始</small></div>
+      <div class="hs-kpi"><span>有讀書的日子</span><b>${active}/${days.length}</b><small>${Math.round(active/days.length*100)}%</small></div>
+      <div class="hs-kpi"><span>教材進度 vs 計畫</span><b class="${diff>=0?'ahead':'behind'}">${diff===0?'剛好':diff>0?'超前 '+diff:'落後 '+(-diff)}${diff?' 章':''}</b><small>實際 ${M.actual(today)}・計畫 ${M.planned(today)}</small></div>
+      <div class="hs-kpi"><span>離考試</span><b>${left==null?'—':left+' 天'}</b><small>${M.examDate?hsShort(M.examDate):'在計畫頁設定考試日'}</small></div>
+    </div>
+    <div class="form-card">
+      <div class="hs-h"><b>有沒有照計畫走</b><span>教材章節</span></div>
+      <p class="hs-lead">${diff>=0?`目前<b>${diff?'超前計畫 '+diff+' 章':'剛好跟上計畫'}</b>，維持節奏就好。`:`目前<b>落後計畫 ${-diff} 章</b>，要在 ${hsShort(M.planEnd)} 前補回來。`}</p>
+      ${hsPlanChart(M)}
+      ${subj.map(s=>`<div class="hs-subj"><span>${s.nm}</span><span class="hs-bar"><i style="width:${(s.cur/s.max*100).toFixed(1)}%;background:${s.c}"></i><b style="left:${(Math.min(s.plan,s.max)/s.max*100).toFixed(1)}%" title="計畫今天應到 ${s.plan} 章"></b></span><span class="v">${s.cur}/${s.max} 章${s.cur<s.plan?`<span class="hs-dn">・差 ${s.plan-s.cur}</span>`:''}</span></div>`).join('')}
+      <div class="hs-note">黑色直線＝計畫今天應該讀到的位置。</div>
+    </div>
+    <div class="form-card">
+      <div class="hs-h"><b>每天有沒有讀</b><span>顏色越深做越多・點一天看細節</span></div>
+      <p class="hs-lead">本週 ${cmp(tw.d,lw.d,' 天')}、讀完 ${cmp(tw.ch,lw.ch,' 章')}、作答 ${cmp(tw.a,lw.a,' 題')}、新增錯題 ${cmp(tw.m,lw.m,' 題')}</p>
+      <div class="hs-cal" id="hs-cal">${cal}</div>
+      ${detail}
+      <div class="hs-note">「作答題數」只算每題最後一次作答的日期，同一題重做只會算在最近那天。</div>
+    </div>
+    `;
+  const r2=document.getElementById('hist-root2');
+  if(r2)r2.innerHTML=`<div class="hs-sec-h">哪一科最弱</div>
+    <div class="form-card">
+      <div class="hs-h"><b>三科比較</b><span>11/14 之後</span></div>
+      ${weak?`<p class="hs-lead">目前最弱：<b>${weak.nm}</b>${weak.recent!=null?`，近 5 次平均 ${weak.recent} 分${weak.recent<70?`，離及格還差 ${70-weak.recent} 分`:''}`:''}，錯題 ${weak.mis} 題。</p>`:''}
+      <table class="hs-tbl"><thead><tr><th>科目</th><th>近 5 次平均</th><th>比剛開始</th><th>錯題</th><th>教材</th></tr></thead><tbody>
+      ${subj.map(s=>`<tr class="${weak&&s.k===weak.k?'weak':''}"><td>${s.nm}</td><td>${s.recent==null?'—':s.recent+' 分'}</td><td>${s.recent==null||s.n<6?'—':`<span class="${s.recent>=s.first?'hs-up':'hs-dn'}">${s.recent>=s.first?'+':''}${s.recent-s.first}</span>`}</td><td>${s.mis}</td><td>${Math.round(s.cur/s.max*100)}%</td></tr>`).join('')}
+      </tbody></table>
+      <div class="hs-note">「比剛開始」＝近 5 次平均減掉最早 5 次平均，測驗滿 6 次才會顯示。題庫期數從今天開始每天記錄，之後會加進這裡。</div>
+    </div>`;
+};
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-hsday]');if(!b||b.disabled)return;hsSel=hsSel===b.dataset.hsday?null:b.dataset.hsday;renderHistory();});
+
 window.switchTab=function(tab,btn){
+  if(tab==='weak'){tab='hist';btn=document.querySelector('.nav-btn[data-tab="hist"]');}   // 成績追蹤已併進歷程
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('tab-'+tab).classList.add('active');
   if(btn)btn.classList.add('active');
   if(tab==='quiz'&&window.eqInitTabIfNeeded)window.eqInitTabIfNeeded();
+  if(tab==='hist')renderHistory();
   // 成績追蹤分頁：之前若在分頁隱藏時畫圖會量不到寬度，切進來時依實際版面重畫一次
-  if(tab==='weak'&&window._qsLastSorted)requestAnimationFrame(()=>{renderQuizScoreChart(window._qsLastSorted);renderQuizScoreSumChart(window._qsLastSorted);});
+  if(tab==='hist'&&window._qsLastSorted)requestAnimationFrame(()=>{renderQuizScoreChart(window._qsLastSorted);renderQuizScoreSumChart(window._qsLastSorted);});
 };
 
 // ══════════════════════════════════════════════════════════════════
