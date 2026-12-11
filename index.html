@@ -605,7 +605,6 @@ tr:hover td{background:var(--bg3)}
 .aep-day.today.app{outline-color:var(--amber)}
 /* ===== 讀書歷程 ===== */
 .hs-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
-@media(max-width:560px){.hs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hs-kpi{background:var(--bg2);border-radius:var(--radius);box-shadow:var(--card-shadow);padding:10px 12px;min-width:0}
 .hs-kpi span{display:block;font-size:11px;color:var(--text3)}
 .hs-kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums;margin-top:2px}
@@ -624,7 +623,7 @@ tr:hover td{background:var(--bg3)}
 .hs-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--blue)}
 .hs-bar b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--text);border-radius:1px}
 .hs-subj .v{font-variant-numeric:tabular-nums;color:var(--text2);white-space:nowrap}
-.hs-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:420px}
+.hs-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .hs-cal .wd{font-size:11px;color:var(--text3);text-align:center}
 .hs-day{aspect-ratio:1;border:0;border-radius:5px;background:var(--bg3);font-size:11px;color:var(--text3);cursor:pointer;padding:0;position:relative;font-variant-numeric:tabular-nums}
 .hs-day.l1{background:rgba(22,163,74,.25);color:var(--text2)}.hs-day.l2{background:rgba(22,163,74,.5);color:#fff}.hs-day.l3{background:rgba(22,163,74,.75);color:#fff}.hs-day.l4{background:var(--green);color:#fff}
@@ -640,7 +639,32 @@ tr:hover td{background:var(--bg3)}
 .hs-tbl tr.weak td:first-child{font-weight:600;color:var(--red)}
 .hs-up{color:var(--green)}.hs-dn{color:var(--red)}
 .hs-note{font-size:11.5px;color:var(--text3);margin-top:8px;line-height:1.6}
-.hs-sec-h{font-size:16px;font-weight:700;margin:22px 2px 10px}
+.hs-pager{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+.hs-pager::-webkit-scrollbar{display:none}
+.hs-pager button{flex:1 0 auto;padding:9px 14px;border-radius:99px;border:1px solid var(--border2);background:var(--bg2);color:var(--text2);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.hs-pager button[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.hs-pager button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:560px){
+  .hs-pager button{flex:1 1 0;padding:8px 4px;font-size:13px}
+  .hs-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .hs-kpi{padding:7px 8px}.hs-kpi span{font-size:10px}.hs-kpi b{font-size:15px}.hs-kpi small{display:none}
+  .hs-day{aspect-ratio:auto;height:36px}
+  .hs-wk td{padding:5px 6px}
+}
+.hs-panel{display:none}.hs-panel.on{display:block;animation:hsIn .25s ease-out}
+@keyframes hsIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.hs-panel.on{animation:none}}
+.hs-daygrid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.hs-daygrid{grid-template-columns:1fr}}
+.hs-wk{width:100%;border-collapse:collapse;font-size:13px}
+.hs-wk th{font-size:11px;color:var(--text3);font-weight:500;text-align:right;padding:4px 6px;border-bottom:1px solid var(--border)}
+.hs-wk th:first-child,.hs-wk td:first-child{text-align:left;color:var(--text2)}
+.hs-wk td{padding:7px 6px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums}
+.hs-wk td.up{color:var(--green)}.hs-wk td.dn{color:var(--red)}
+.hs-streak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.hs-streak div{background:var(--bg3);border-radius:var(--radius-sm);padding:8px 10px}
+.hs-streak span{display:block;font-size:11px;color:var(--text3)}.hs-streak b{font-size:17px;font-variant-numeric:tabular-nums}
+.hs-detail{margin-top:12px}
 
 /* ===== 健身記錄 ===== */
 .fit-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
@@ -1284,9 +1308,19 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
   </div>
 
   <!-- 讀書歷程 TAB（2026-12-11）：從 11/14 開始到今天，計畫 vs 實際、每天有沒有讀、分數趨勢、最弱科目 -->
-  <div class="tab" id="tab-hist"><div id="hist-root"><div class="loading">載入中...</div></div>
+  <div class="tab" id="tab-hist">
+  <div id="hist-kpis"><div class="loading">載入中...</div></div>
+  <div class="hs-pager" role="tablist" aria-label="歷程頁面">
+    <button type="button" role="tab" data-hp="plan">📅 計畫</button>
+    <button type="button" role="tab" data-hp="day">🗓 每天</button>
+    <button type="button" role="tab" data-hp="score">📊 分數</button>
+    <button type="button" role="tab" data-hp="weak">🎯 弱點</button>
+  </div>
+  <div id="hs-panels">
+  <div class="hs-panel" data-hp="plan" id="hist-plan"></div>
+  <div class="hs-panel" data-hp="day" id="hist-day"></div>
+  <div class="hs-panel" data-hp="score">
   <!-- 成績追蹤（原本獨立分頁，2026-12-11 併進歷程）-->
-  <div class="hs-sec-h">分數有沒有進步</div>
   <!-- WEAKNESS TAB -->
   <div id="tab-weak">
     <div class="list-card">
@@ -1353,7 +1387,8 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
       </div>
       <div style="padding:16px 16px 4px" id="qs-sum-chart-wrap"></div>
     </div>
-    <div id="hist-root2"></div>
+  </div></div>
+  <div class="hs-panel" data-hp="weak"><div id="hist-root2"></div><div>
     <div class="list-card">
       <div class="list-header">
         <span class="list-title">常錯題目統計與分類（來自刷題測驗＋複習的答題紀錄）</span>
@@ -1361,6 +1396,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
       <div style="padding:16px" id="wrongStatsPanel"><div class="chart-empty">載入中...</div></div>
     </div>
   </div>
+  </div></div>
 
   <!-- 🧮 計算題 TAB（2026-11-16 新增）：高業刷題App計算題 68 題的分析＋練習。資料是靜態快照，從計算題報告抽出；
        練習紀錄存 localStorage（key: calc-tab-progress-v1），CSS 用 #tab-calc／ca- 前綴，JS 包在自己的 IIFE（ca 開頭），不跟其他分頁互相污染 -->
@@ -5154,6 +5190,19 @@ function todayStr(){
 const HIST_START='2026-11-14';
 const HS_SUBJ=[['fin','財務分析','var(--amber)','fin'],['invest','投資學','var(--teal)','inv'],['law','法規與實務','var(--blue)','law']];   // [科目代號, 名稱, 顏色, 章節進度的 key]
 let hsSel=null;
+const HS_PAGES=['plan','day','score','weak'];
+let hsPage=(()=>{try{const v=localStorage.getItem('hist-page');return HS_PAGES.includes(v)?v:'plan';}catch(e){return 'plan';}})();
+function hsApplyPage(){
+  document.querySelectorAll('#tab-hist .hs-pager [data-hp]').forEach(b=>b.setAttribute('aria-selected',b.dataset.hp===hsPage));
+  document.querySelectorAll('#hs-panels > .hs-panel').forEach(p=>p.classList.toggle('on',p.dataset.hp===hsPage));
+  // 分數頁的圖表在隱藏時量不到寬度，切過來時重畫
+  if(hsPage==='score'&&window._qsLastSorted)requestAnimationFrame(()=>{try{renderQuizScoreChart(window._qsLastSorted);renderQuizScoreSumChart(window._qsLastSorted);}catch(e){}});
+}
+function hsGo(p){if(!HS_PAGES.includes(p)||p===hsPage)return;hsPage=p;try{localStorage.setItem('hist-page',p);}catch(e){}hsApplyPage();const t=document.getElementById('tab-hist');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'});}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#tab-hist .hs-pager [data-hp]');if(b)hsGo(b.dataset.hp);});
+// 手機左右滑換頁（在圖表、表格上橫滑不會誤觸）
+(()=>{let x0=null,y0=null;document.addEventListener('touchstart',e=>{const t=e.target.closest&&e.target.closest('#hs-panels');if(!t||e.target.closest('input,select,textarea,.hs-cal')){x0=null;return;}x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+document.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.5)return;const i=HS_PAGES.indexOf(hsPage)+(dx<0?1:-1);if(i>=0&&i<HS_PAGES.length)hsGo(HS_PAGES[i]);},{passive:true});})();
 function progSnapshot(pd){
   const v={inv:pd.inv||0,fin:pd.fin||0,law:pd.law||0,ql:pd.ql||0,qf:pd.qf||0};
   (pd.customItems||[]).forEach(c=>{v['c_'+c.id]=c.current||0;});
@@ -5208,7 +5257,8 @@ function hsPlanChart(M){
     <div class="hs-legend"><span><i class="dash" style="border-color:var(--text3)"></i>計畫（任務卡的預定日）</span><span><i style="border-color:var(--blue)"></i>實際讀完的章節</span><span>滿分 ${maxY} 章</span></div>`;
 }
 window.renderHistory=function(){
-  const root=document.getElementById('hist-root');if(!root)return;
+  const root=document.getElementById('hist-kpis');if(!root)return;
+  hsApplyPage();
   if(!tracks.length){root.innerHTML='<div class="loading">載入中...</div>';return;}
   const M=hsModel(),today=M.today;
   const dayNo=Math.round((new Date(today+'T00:00:00')-new Date(HIST_START+'T00:00:00'))/864e5)+1;
@@ -5233,37 +5283,48 @@ window.renderHistory=function(){
   const weak=(withScore.length?withScore.sort((a,b)=>a.recent-b.recent||b.mis-a.mis)[0]:subj.slice().sort((a,b)=>b.mis-a.mis)[0])||null;
   // 月曆：週一開頭
   const off=(new Date(HIST_START+'T00:00:00').getDay()+6)%7;
-  const calEnd=M.examDate&&M.examDate>today?(hsDays(today,M.examDate).length>35?hsDate(new Date(today+'T00:00:00').getTime()+20*864e5):M.examDate):today;
+  const selD=hsSel||today,sel=M.act[selD];
+  const calEnd=hsDate(new Date(today+'T00:00:00').getTime()+(6-(new Date(today+'T00:00:00').getDay()+6)%7)*864e5);   // 只畫到這週日，不留一大片未來空格
   const calDays=hsDays(HIST_START,calEnd);
   let cal=['一','二','三','四','五','六','日'].map(w=>`<div class="wd">${w}</div>`).join('')+'<div></div>'.repeat(off);
-  cal+=calDays.map(d=>{const fut=d>today,lv=fut?0:hsLevel(M.act[d]);return `<button type="button" class="hs-day${lv?' l'+lv:''}${d===today?' today':''}${d===hsSel?' sel':''}${fut?' fut':''}" ${fut?'disabled':''} data-hsday="${d}" aria-label="${hsShort(d)}">${+d.slice(8)}</button>`;}).join('');
-  const sel=hsSel&&M.act[hsSel];
-  const detail=hsSel?`<div class="hs-detail"><b>${hsShort(hsSel)}</b>　${sel?[sel.ch?`讀完 ${sel.ch} 章（${sel.chT.map(t=>escapeHTML(t.replace(/^新教材｜/,''))).join('、')}）`:'',sel.a?`作答 ${sel.a} 題`:'',sel.m?`新增錯題 ${sel.m} 題`:'',sel.q?`測驗 ${sel.qs.map(q=>`${(HS_SUBJ.find(s=>s[0]===q.subject)||[0,q.subject])[1]} ${escapeHTML(String(q.score))} 分`).join('、')}`:''].filter(Boolean).join('・'):'這天沒有紀錄'}</div>`:'';
+  cal+=calDays.map(d=>{const fut=d>today,lv=fut?0:hsLevel(M.act[d]);return `<button type="button" class="hs-day${lv?' l'+lv:''}${d===today?' today':''}${d===selD&&d!==today?' sel':''}${fut?' fut':''}" ${fut?'disabled':''} data-hsday="${d}" aria-label="${hsShort(d)}">${+d.slice(8)}</button>`;}).join('');
+  const detail=selD?`<div class="hs-detail"><b>${hsShort(selD)}${selD===today?'（今天）':''}</b>　${sel?[sel.ch?`讀完 ${sel.ch} 章（${sel.chT.map(t=>escapeHTML(t.replace(/^新教材｜/,''))).join('、')}）`:'',sel.a?`作答 ${sel.a} 題`:'',sel.m?`新增錯題 ${sel.m} 題`:'',sel.q?`測驗 ${sel.qs.map(q=>`${(HS_SUBJ.find(s=>s[0]===q.subject)||[0,q.subject])[1]} ${escapeHTML(String(q.score))} 分`).join('、')}`:''].filter(Boolean).join('・'):'這天沒有紀錄'}</div>`:'';
   root.innerHTML=`
     <div class="hs-kpis">
       <div class="hs-kpi"><span>讀書第</span><b>${dayNo} 天</b><small>從 11/14 開始</small></div>
       <div class="hs-kpi"><span>有讀書的日子</span><b>${active}/${days.length}</b><small>${Math.round(active/days.length*100)}%</small></div>
       <div class="hs-kpi"><span>教材進度 vs 計畫</span><b class="${diff>=0?'ahead':'behind'}">${diff===0?'剛好':diff>0?'超前 '+diff:'落後 '+(-diff)}${diff?' 章':''}</b><small>實際 ${M.actual(today)}・計畫 ${M.planned(today)}</small></div>
       <div class="hs-kpi"><span>離考試</span><b>${left==null?'—':left+' 天'}</b><small>${M.examDate?hsShort(M.examDate):'在計畫頁設定考試日'}</small></div>
-    </div>
+    </div>`;
+  document.getElementById('hist-plan').innerHTML=`
     <div class="form-card">
       <div class="hs-h"><b>有沒有照計畫走</b><span>教材章節</span></div>
       <p class="hs-lead">${diff>=0?`目前<b>${diff?'超前計畫 '+diff+' 章':'剛好跟上計畫'}</b>，維持節奏就好。`:`目前<b>落後計畫 ${-diff} 章</b>，要在 ${hsShort(M.planEnd)} 前補回來。`}</p>
       ${hsPlanChart(M)}
       ${subj.map(s=>`<div class="hs-subj"><span>${s.nm}</span><span class="hs-bar"><i style="width:${(s.cur/s.max*100).toFixed(1)}%;background:${s.c}"></i><b style="left:${(Math.min(s.plan,s.max)/s.max*100).toFixed(1)}%" title="計畫今天應到 ${s.plan} 章"></b></span><span class="v">${s.cur}/${s.max} 章${s.cur<s.plan?`<span class="hs-dn">・差 ${s.plan-s.cur}</span>`:''}</span></div>`).join('')}
       <div class="hs-note">黑色直線＝計畫今天應該讀到的位置。</div>
-    </div>
-    <div class="form-card">
+    </div>`;
+  // 連續讀書天數
+  let cur=0,best=0,run=0;days.forEach(d=>{if(hsLevel(M.act[d])){run++;best=Math.max(best,run);}else run=0;});
+  for(let i=days.length-1;i>=0;i--){if(hsLevel(M.act[days[i]]))cur++;else if(days[i]===today)continue;else break;}
+  const monthDays=days.filter(d=>d.slice(0,7)===today.slice(0,7)),monthActive=monthDays.filter(d=>hsLevel(M.act[d])).length;
+  const wkRow=(lab,a,b,u)=>`<tr><td>${lab}</td><td>${a}${u}</td><td>${b}${u}</td><td class="${a>b?'up':a<b?'dn':''}">${a===b?'—':(a>b?'+':'')+(a-b)}</td></tr>`;
+  document.getElementById('hist-day').innerHTML=`<div class="form-card">
       <div class="hs-h"><b>每天有沒有讀</b><span>顏色越深做越多・點一天看細節</span></div>
-      <p class="hs-lead">本週 ${cmp(tw.d,lw.d,' 天')}、讀完 ${cmp(tw.ch,lw.ch,' 章')}、作答 ${cmp(tw.a,lw.a,' 題')}、新增錯題 ${cmp(tw.m,lw.m,' 題')}</p>
-      <div class="hs-cal" id="hs-cal">${cal}</div>
-      ${detail}
-      <div class="hs-note">「作答題數」只算每題最後一次作答的日期，同一題重做只會算在最近那天。</div>
-    </div>
-    `;
+      <div class="hs-daygrid">
+        <div><div class="hs-cal" id="hs-cal">${cal}</div></div>
+        <div>
+          <table class="hs-wk"><thead><tr><th></th><th>本週</th><th>上週</th><th>差</th></tr></thead><tbody>
+            ${wkRow('有讀書',tw.d,lw.d,' 天')}${wkRow('讀完章節',tw.ch,lw.ch,' 章')}${wkRow('新增錯題',tw.m,lw.m,' 題')}${wkRow('測驗',tw.q,lw.q,' 次')}${wkRow('作答',tw.a,lw.a,' 題')}
+          </tbody></table>
+          <div class="hs-streak"><div><span>目前連續</span><b>${cur} 天</b></div><div><span>最長連續</span><b>${best} 天</b></div><div><span>本月有讀</span><b>${monthActive}/${monthDays.length}</b></div></div>
+          ${detail}
+          <div class="hs-note">「作答」只算儀表板內建刷題；外面 App 的練習請記在「分數」頁的測驗成績。</div>
+        </div>
+      </div>
+    </div>`;
   const r2=document.getElementById('hist-root2');
-  if(r2)r2.innerHTML=`<div class="hs-sec-h">哪一科最弱</div>
-    <div class="form-card">
+  if(r2)r2.innerHTML=`<div class="form-card">
       <div class="hs-h"><b>三科比較</b><span>11/14 之後</span></div>
       ${weak?`<p class="hs-lead">目前最弱：<b>${weak.nm}</b>${weak.recent!=null?`，近 5 次平均 ${weak.recent} 分${weak.recent<70?`，離及格還差 ${70-weak.recent} 分`:''}`:''}，錯題 ${weak.mis} 題。</p>`:''}
       <table class="hs-tbl"><thead><tr><th>科目</th><th>近 5 次平均</th><th>比剛開始</th><th>錯題</th><th>教材</th></tr></thead><tbody>
