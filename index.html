@@ -334,6 +334,13 @@ tr:hover td{background:var(--bg3)}
 .eq-year-chip{font-size:12px;padding:5px 10px;border-radius:20px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;user-select:none}
 .eq-year-chip.active{background:var(--blue-bg);border-color:var(--blue);color:var(--text)}
 .eq-year-chip.no-answer{border-style:dashed;color:var(--text3)}
+/* 成績備註快填：建議下一份＋年度＋第幾次，一行就好 */
+.qs-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 12px;font-size:12px;color:var(--text3)}
+.qs-pick select{font-size:12px;padding:4px 6px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg3);color:var(--text)}
+.qs-pick .chip{font-size:12px;padding:4px 10px;border-radius:20px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer}
+.qs-pick .chip.on{background:var(--blue-bg);border-color:var(--blue);color:var(--text);font-weight:600}
+.qs-pick .chip.done{opacity:.45;text-decoration:line-through}
+.qs-pick .chip.sug{background:var(--green-bg);border-color:var(--green);color:var(--green-dim);font-weight:600}
 .eq-year-chip.no-answer.active{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
 .eq-radio-row{display:flex;gap:14px;flex-wrap:wrap}
 .eq-radio-row label{font-size:12.5px;color:var(--text2);display:flex;align-items:center;gap:5px;cursor:pointer}
@@ -1348,14 +1355,15 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
           </div>
           <div class="grid2">
             <div class="field"><label>科目</label>
-              <select id="qs-subject">
+              <select id="qs-subject" onchange="qsPickYear=null;renderQsPick()">
                 <option value="law">法規與實務</option>
                 <option value="fin">財務分析</option>
                 <option value="invest">投資學</option>
               </select>
             </div>
-            <div class="field"><label>備註（選填）</label><input type="text" id="qs-note" placeholder="例：隨機試題"></div>
+            <div class="field"><label>備註（選填）</label><input type="text" id="qs-note" placeholder="例：108(1)" autocomplete="off" oninput="renderQsPick()"></div>
           </div>
+          <div class="qs-pick" id="qs-pick"></div>
         </div>
         <div id="qs-combined-fields" style="display:none">
           <div class="grid2" style="margin-bottom:10px">
@@ -4245,6 +4253,45 @@ function renderWeaknessDashboard(){
 }
 
 // ── QUIZ SCORE TREND（外部刷題App的隨機測驗成績，手動記錄）──
+// 成績備註快填：歷屆試題寫成「年度(第幾次)」，例如 108(1)。
+// 一行：建議下一份（這科還沒做過的下一份）＋年度下拉＋(1)～(4)＋隨機；做過的會劃掉
+const QS_NOTE_RE=/^(\d{3})\((\d)\)$/;
+const QS_Y0=105,QS_Y1=114;
+let qsPickYear=null;
+function qsDoneSet(subject){
+  const set=new Set();
+  quizScores.forEach(q=>{if(q.subject===subject&&QS_NOTE_RE.test(String(q.note||'').trim()))set.add(String(q.note).trim());});
+  return set;
+}
+function qsSuggest(subject){
+  const done=qsDoneSet(subject);
+  const all=[];for(let y=QS_Y0;y<=QS_Y1;y++)for(let n=1;n<=4;n++)all.push(y+'('+n+')');
+  const last=quizScores.filter(q=>q.subject===subject&&QS_NOTE_RE.test(String(q.note||'').trim())).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0))[0];
+  const start=last?all.indexOf(String(last.note).trim())+1:0;
+  for(let i=0;i<all.length;i++){const c=all[(start+i)%all.length];if(!done.has(c))return c;}
+  return '';
+}
+window.renderQsPick=function(){
+  const box=document.getElementById('qs-pick');if(!box)return;
+  const subject=document.getElementById('qs-subject').value;
+  const note=document.getElementById('qs-note').value.trim();
+  const done=qsDoneSet(subject),sug=qsSuggest(subject),m=note.match(QS_NOTE_RE);
+  if(m)qsPickYear=+m[1];
+  if(!qsPickYear)qsPickYear=sug?+sug.slice(0,3):108;
+  const yOpts=[];for(let y=QS_Y1;y>=QS_Y0;y--)yOpts.push(`<option value="${y}"${y===qsPickYear?' selected':''}>${y} 年</option>`);
+  let h=sug?`<span class="chip sug" data-qsn="${sug}" title="這科還沒做過的下一份">下一份 ${sug}</span>`:'';
+  h+=`<select aria-label="年度" onchange="qsPickYear=+this.value;renderQsPick()">${yOpts.join('')}</select>`;
+  for(let n=1;n<=4;n++){const v=qsPickYear+'('+n+')';h+=`<span class="chip${note===v?' on':''}${done.has(v)&&note!==v?' done':''}" data-qsn="${v}" title="${done.has(v)?'這科做過了':'第 '+n+' 次'}">(${n})</span>`;}
+  h+=`<span class="chip${note==='隨機試題'?' on':''}" data-qsn="隨機試題">隨機</span>`;
+  box.innerHTML=h;
+};
+document.addEventListener('click',ev=>{
+  const c=ev.target.closest&&ev.target.closest('#qs-pick [data-qsn]');
+  if(!c)return;
+  const el=document.getElementById('qs-note');
+  el.value=el.value.trim()===c.dataset.qsn?'':c.dataset.qsn;
+  renderQsPick();
+});
 window.toggleQuizScoreForm=function(){
   const wrap=document.getElementById('qs-form-wrap');
   const opening=wrap.style.display==='none';
@@ -4254,9 +4301,11 @@ window.toggleQuizScoreForm=function(){
     onQsModeChange();
     document.getElementById('qs-date').value=todayStr();
     document.getElementById('qs-score').value='';
-    document.getElementById('qs-count').value='';
-    document.getElementById('qs-subject').value='law';
+    let last={};try{last=JSON.parse(localStorage.getItem('qs-last')||'{}');}catch(e){}
+    document.getElementById('qs-count').value=last.count||'';
+    document.getElementById('qs-subject').value=last.subject||'law';
     document.getElementById('qs-note').value='';
+    qsPickYear=null;renderQsPick();
     document.getElementById('qs-c-date').value=todayStr();
     document.getElementById('qs-c-order').value='law-first';
     document.getElementById('qs-c-first').value='';
@@ -4287,6 +4336,7 @@ window.saveQuizScore=async function(){
   const subject=document.getElementById('qs-subject').value;
   const note=document.getElementById('qs-note').value.trim();
   const data={date,score,questionCount,subject,note,examLevel:'advanced',ts:Date.now()};
+  try{localStorage.setItem('qs-last',JSON.stringify({subject,count:questionCount||''}));}catch(e){}
   try{
     setSyncStatus('儲存中...');
     const ref=await addDoc(quizScoresCol,data);
