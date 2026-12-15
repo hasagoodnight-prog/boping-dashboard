@@ -905,7 +905,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
     </div>
     <div style="display:flex;align-items:center;gap:12px">
       <div class="sync-status" id="sync-status">連線中...</div>
-      <button class="btn sm" onclick="dashRefresh()" title="從雲端重新讀取最新資料">↻</button>
+      <button class="btn sm" onclick="dashRefresh()" ondblclick="dashFullRefresh()" title="按一下：抓最新的變動（很省額度）；按兩下：完整重讀全部資料">↻</button>
       <button class="btn sm" onclick="doLogout()">登出</button>
     </div>
   </div>
@@ -1857,7 +1857,9 @@ function dcSnap(col){
   return {docs};
 }
 function dcAgeText(){const t=DC&&(DC.s||DC.t);if(!t)return '';const m=Math.round((Date.now()-t)/60000);return m<1?'剛更新':m<60?m+' 分鐘前更新':Math.floor(m/60)+' 小時前更新';}
-window.dashRefresh=function(){loadAll(true);};
+// ↻：平常只讀有變動的部分（約 260 筆）；整包重讀約 7,000 筆、每天免費額度只有 5 萬，按兩下並確認才做
+window.dashRefresh=function(){loadAll(false);};
+window.dashFullRefresh=function(){if(confirm('完整重新讀取全部資料，會用掉約 7,000 次讀取（每天免費 5 萬次）。\n平常按一下 ↻ 就會抓到最新的任務和新增的錯題，確定要完整重讀嗎？'))loadAll(true);};
 const auth = getAuth(app);
 await setPersistence(auth, browserLocalPersistence);
 
